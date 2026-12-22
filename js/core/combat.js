@@ -598,6 +598,12 @@ export class BattleSimulation {
     const pid = tower.unit.passive?.id;
     let modDmg = rawDmg;
 
+    const stackedDamageBonus = (tower.unit.passives || [])
+      .flatMap(passive => passive.effects || [])
+      .filter(effect => effect.type === 'damageBonus')
+      .reduce((sum, effect) => sum + (effect.value || 0), 0);
+    modDmg *= 1 + stackedDamageBonus;
+
     // Passive Damage Modifiers
     if ((pid === 'hollow_surge' || pid === 'blazing_spirit') && enemy.isBoss) modDmg *= 1.25;
     if (pid === 'strongest_creature' && enemy.isBoss) modDmg *= 1.45;
@@ -626,12 +632,12 @@ export class BattleSimulation {
     }
 
     // Status effects & DoTs
-    const eff = tower.unit.statusEffect;
-    if (eff) {
+    const effects = tower.unit.statusEffects?.length ? tower.unit.statusEffects : [tower.unit.statusEffect].filter(Boolean);
+    for (const eff of effects) {
       if (eff.type === 'slow') {
         const extraDur = pid === 'frostbite_chill' && Math.random() < 0.2 ? 1.0 : 0;
         enemy.slowTimer = Math.max(enemy.slowTimer, eff.duration + extraDur);
-        enemy.slowAmount = Math.max(enemy.slowAmount, eff.value);
+        enemy.slowAmount = Math.max(enemy.slowAmount, Math.min(0.8, eff.value));
         if (pid === 'frostbite_chill') {
           enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
           enemy.burnDps = Math.max(enemy.burnDps, Math.round(dmg * 0.14));

@@ -3,6 +3,59 @@ import { EVOLUTIONS } from '../data/evolutions.js';
 import { RARITIES } from '../data/rarities.js';
 import { audio } from '../core/audio.js';
 
+function getEvolutionPath(unitId, formId) {
+  if (!formId) return [];
+  const forms = EVOLUTIONS[unitId] || [];
+  const byId = new Map(forms.map(form => [form.formId, form]));
+  const path = [];
+  let form = byId.get(formId);
+  const seen = new Set();
+  while (form && !seen.has(form.formId)) {
+    seen.add(form.formId);
+    path.unshift(form);
+    form = form.fromForm ? byId.get(form.fromForm) : null;
+  }
+  return path;
+}
+
+function makeEvolutionPassive(form) {
+  const rarityOrder = RARITIES[form.newRarity]?.order || 1;
+  const damageBonus = 0.04 + rarityOrder * 0.02;
+  const percent = Math.round(damageBonus * 100);
+  return {
+    id: `evo_${form.formId}`,
+    name: `${form.name} Resolve`,
+    desc: `Adds +${percent}% attack damage. This awakening bonus stacks with previous passives.`,
+    effects: [{ type: 'damageBonus', value: damageBonus }]
+  };
+}
+
+function makeEvolutionStatusEffect(base, form) {
+  const rarityOrder = RARITIES[form.newRarity]?.order || 1;
+  const damageType = base.damageType;
+  const type = damageType === 'Cursed' ? 'poison' : damageType === 'Physical' || damageType === 'Spiritual' ? 'bleed' : 'burn';
+  return {
+    type,
+    value: 0.04 + rarityOrder * 0.02,
+    duration: 2.4 + rarityOrder * 0.35,
+    sourceFormId: form.formId
+  };
+}
+
+function combineStatusEffects(effects) {
+  const grouped = new Map();
+  for (const effect of effects.filter(Boolean)) {
+    const current = grouped.get(effect.type) || { ...effect, value: 0, duration: 0 };
+    current.value += effect.value || 0;
+    current.duration = Math.max(current.duration, effect.duration || 0);
+    grouped.set(effect.type, current);
+  }
+  return [...grouped.values()].map(effect => ({
+    ...effect,
+    value: ['burn', 'bleed', 'poison'].includes(effect.type) ? Math.min(0.95, effect.value) : Math.min(0.8, effect.value)
+  }));
+}
+
 export const unitSystem = {
   getEvolutionForm(unitId, formId) {
     if (!formId) return null;
@@ -17,29 +70,43 @@ export const unitSystem = {
     const level = owned ? owned.level : 1;
     const evoFormId = owned ? owned.evoForm : null;
     const evo = this.getEvolutionForm(unitId, evoFormId);
+    const evolutionPath = getEvolutionPath(unitId, evoFormId);
 
     const rarity = evo ? evo.newRarity : base.baseRarity;
     const rarityCfg = RARITIES[rarity] || RARITIES.Rare;
     const levelMult = 1 + (level - 1) * 0.09;
 
-    const dmgBoost = evo?.statBoost?.damage || 1;
-    const spdBoost = evo?.statBoost?.attackSpeed || 1;
-    const rngBoost = evo?.statBoost?.range || 1;
-    const incomeBonus = evo?.statBoost?.incomeBonus || 0;
+    const boosts = evolutionPath.reduce((total, form) => {
+      total.damage *= form.statBoost?.damage || 1;
+      total.attackSpeed *= form.statBoost?.attackSpeed || 1;
+      total.range *= form.statBoost?.range || 1;
+      total.incomeBonus += form.statBoost?.incomeBonus || 0;
+      return total;
+    }, { damage: 1, attackSpeed: 1, range: 1, incomeBonus: 0 });
 
     // Combine base appearance with all unlocked evolutions along path if any
     const appearance = {
       ...base.appearance,
-      ...(evo?.appearanceOverride || {}),
+      ...evolutionPath.reduce((merged, form) => ({ ...merged, ...(form.appearanceOverride || {}) }), {}),
       unitId,
       evoFormId
     };
-    const ability = evo?.newAbility ? { ...base.ability, ...evo.newAbility } : base.ability;
-    const passive = evo?.newPassive ? { ...base.passive, ...evo.newPassive } : base.passive;
+    const rarityAbilityScale = evo ? 1 + Math.max(0, rarityCfg.order - 1) * 0.08 : 1;
+    const ability = evo?.newAbility
+      ? { ...base.ability, ...evo.newAbility, mult: (evo.newAbility.mult || base.ability.mult || 1) * rarityAbilityScale }
+      : base.ability;
+    const passives = [
+      ...(base.passive ? [base.passive] : []),
+      ...evolutionPath.map(form => form.newPassive || makeEvolutionPassive(form))
+    ];
+    const statusEffects = combineStatusEffects([
+      base.statusEffect,
+      ...evolutionPath.map(form => form.newStatusEffect || makeEvolutionStatusEffect(base, form))
+    ]);
 
-    const damage = Math.round(base.damage * dmgBoost * levelMult);
-    const attackSpeed = Number((base.attackSpeed * spdBoost).toFixed(2));
-    const range = Math.round(base.range * rngBoost);
+    const damage = Math.round(base.damage * boosts.damage * levelMult);
+    const attackSpeed = Number((base.attackSpeed * boosts.attackSpeed).toFixed(2));
+    const range = Math.round(base.range * boosts.range);
     const dps = Math.round(damage / Math.max(0.25, attackSpeed));
 
     return {
@@ -56,9 +123,11 @@ export const unitSystem = {
       attackSpeed,
       range,
       dps,
-      incomePerWave: (base.incomePerWave || 0) + incomeBonus,
+      incomePerWave: (base.incomePerWave || 0) + boosts.incomeBonus,
       ability,
-      passive,
+      passive: base.passive || passives[0] || null,
+      passives,
+      statusEffects,
       appearance
     };
   },

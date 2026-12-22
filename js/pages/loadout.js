@@ -262,10 +262,10 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
     <div class="panel" style="padding:0.75rem;">
       <strong style="color:var(--accent-gold);">Special Ability: ${u.ability.name}</strong>
       <p class="muted" style="font-size:0.85rem; margin-top:0.25rem;">${u.ability.desc} (CD: ${u.ability.cooldown}s)</p>
-      ${u.passive ? `
+      ${(u.passives || (u.passive ? [u.passive] : [])).length ? `
         <hr style="border:0; border-top:1px solid var(--border-subtle); margin:0.55rem 0;">
-        <strong style="color:var(--accent-cyan);">Passive: ${u.passive.name}</strong>
-        <p class="muted" style="font-size:0.84rem; margin-top:0.2rem;">${u.passive.desc}</p>
+        <strong style="color:var(--accent-cyan);">Passives (${(u.passives || [u.passive]).length}, stack together)</strong>
+        ${(u.passives || [u.passive]).map(passive => `<p class="muted" style="font-size:0.84rem; margin-top:0.2rem;"><strong>${passive.name}:</strong> ${passive.desc}</p>`).join('')}
       ` : ''}
     </div>
 

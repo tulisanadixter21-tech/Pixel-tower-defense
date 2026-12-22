@@ -62,16 +62,20 @@ export function renderBattlePage(container, ctx, params = {}) {
         <div class="panel battle-deck-panel">
           <div class="battle-deck-heading"><span class="panel-title">Squad Deployment</span><button type="button" id="btl-cancel-place" class="btn btn-secondary btn-sm">Cancel <kbd>${formatKeyCode(ctx.state.keybinds.cancelPlacement)}</kbd></button></div>
           <div class="battle-deck" id="btl-deck">
-            ${loadoutUnits.map((u, idx) => `
+            ${loadoutUnits.map((u, idx) => {
+              const passives = u.passives || (u.passive ? [u.passive] : []);
+              const passiveSummary = passives.map(passive => `${passive.name}: ${passive.desc}`).join(' | ') || 'No passive';
+              return `
               <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
                 <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="36" height="36"></canvas>
                 <span class="deck-unit-info">
                   <strong>${u.displayName}</strong>
-                  <span class="deck-unit-passive" title="${u.passive ? `${u.passive.name}: ${u.passive.desc}` : 'No passive'}">${u.passive ? `${u.passive.name}: ${u.passive.desc}` : 'No passive'}</span>
+                  <span class="deck-unit-passive" title="${passiveSummary}">${passives.length} passive${passives.length === 1 ? '' : 's'} · ${passiveSummary}</span>
                 </span>
                 <span class="deck-unit-meta"><span class="deck-key-hint">${formatKeyCode(ctx.state.keybinds.slots[idx] || `Digit${idx + 1}`)}</span><span class="mono" style="color:var(--accent-gold);">${u.cost}¥</span><span class="muted js-deck-count" data-unit="${u.id}">0 / ${u.maxPlaced}</span></span>
               </button>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
 
@@ -231,7 +235,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
           <strong style="color:${selectedUnit.rarityColor};">${selectedUnit.displayName}</strong>
           <span class="badge rarity-${selectedUnit.rarity}">Deployment</span>
         </div>
-        ${selectedUnit.passive ? `<p class="muted" style="font-size:0.76rem; margin-bottom:0.4rem;"><strong style="color:var(--accent-cyan);">${selectedUnit.passive.name}:</strong> ${selectedUnit.passive.desc}</p>` : '<p class="muted" style="font-size:0.76rem;">No passive ability.</p>'}
+        ${(selectedUnit.passives || (selectedUnit.passive ? [selectedUnit.passive] : [])).map(passive => `<p class="muted" style="font-size:0.74rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-cyan);">${passive.name}:</strong> ${passive.desc}</p>`).join('') || '<p class="muted" style="font-size:0.76rem;">No passive ability.</p>'}
         <p class="muted" style="font-size:0.74rem;"><strong>Ability:</strong> ${selectedUnit.ability.name}</p>
       `;
       return;
@@ -261,7 +265,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
       <div class="stat-cell"><span>RNG</span><strong>${tower.range}</strong></div>
       <div class="stat-cell"><span>Total DMG</span><strong>${tower.totalDamage}</strong></div>
     </div>
-    ${tower.unit.passive ? `<p class="muted" style="font-size:0.75rem; margin-bottom:0.55rem;"><strong style="color:var(--accent-cyan);">${tower.unit.passive.name}:</strong> ${tower.unit.passive.desc}</p>` : ''}
+    ${(tower.unit.passives || (tower.unit.passive ? [tower.unit.passive] : [])).map(passive => `<p class="muted" style="font-size:0.72rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-cyan);">${passive.name}:</strong> ${passive.desc}</p>`).join('')}
 
     <div style="display:flex; flex-direction:column; gap:0.45rem;">
       <button type="button" id="ins-upg" class="btn btn-gold btn-sm" ${!upgCost || sim.cash < upgCost ? 'disabled' : ''}>

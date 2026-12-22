@@ -83,6 +83,7 @@ export function renderEvolutionPage(container, ctx, params = {}) {
             ...state,
             ownedUnits: { [selectedUnitId]: { id: selectedUnitId, level: currentUnit.level, evoForm: evo.formId } }
           }, selectedUnitId);
+          const newPassive = previewObj.passives?.[previewObj.passives.length - 1];
           void nextDmg;
           void previewBaseDmg;
 
@@ -115,6 +116,8 @@ export function renderEvolutionPage(container, ctx, params = {}) {
                     DMG ${previewObj.damage} &bull; DPS ${previewObj.dps} &bull; RNG ${previewObj.range}
                   </div>
                   <div class="muted" style="font-size:0.74rem;">Ability: ${previewObj.ability.name}</div>
+                  <div class="muted" style="font-size:0.72rem;"><strong>New passive:</strong> ${newPassive?.name} — ${newPassive?.desc}</div>
+                  <div class="muted" style="font-size:0.7rem;">Passives stack (${previewObj.passives.length}); on-hit effects: ${previewObj.statusEffects.map(effect => `${effect.type} ${Math.round(effect.value * 100)}%`).join(', ')}</div>
                 </div>
               </div>
 

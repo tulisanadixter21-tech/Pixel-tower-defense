@@ -116,8 +116,8 @@ export function renderPlayPage(container, ctx, params = {}) {
           const owned = Boolean(state.ownedUnits[uid]);
           return `
             <div class="unit-card" data-rarity="${u.baseRarity}">
-              <div class="unit-sprite-box">
-                <canvas class="pixel-canvas js-raid-sprite" data-unit="${uid}" width="48" height="48"></canvas>
+              <div class="unit-sprite-box raid-unit-sprite-box">
+                <canvas class="pixel-canvas js-raid-sprite" data-unit="${uid}" width="72" height="72"></canvas>
               </div>
               <div class="unit-card-name">${u.name}</div>
               <div class="unit-card-meta">

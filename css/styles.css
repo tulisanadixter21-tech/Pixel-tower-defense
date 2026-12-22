@@ -458,6 +458,14 @@
     border: 1px solid var(--border-subtle);
   }
 
+  .raid-unit-sprite-box { height: 88px; }
+
+  .unit-sprite-box .js-raid-sprite {
+    width: 72px;
+    height: 72px;
+    image-rendering: pixelated;
+  }
+
   .unit-card-name {
     font-weight: 700;
     font-size: 0.9rem;

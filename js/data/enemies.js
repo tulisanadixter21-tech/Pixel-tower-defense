@@ -119,7 +119,7 @@ export const ENEMIES = {
   // === MULTI-PHASE RAID BOSSES ===
   raid_boss_aizen: {
     id: 'raid_boss_aizen', name: 'Aizen: Hogyoku Throne', kind: 'boss', anime: 'soul_blade', isBoss: true, isRaidBoss: true,
-    baseHp: 14500, speed: 30, defense: 35, baseDamage: 25, reward: 900,
+    baseHp: 24000, speed: 30, defense: 42, baseDamage: 25, reward: 900,
     color: '#ffffff', color2: '#1e1b4b', eyeColor: '#2dd4bf', aura: '#c084fc',
     phases: [
       { threshold: 0.66, name: 'Phase 2: Chrysalis Awakening', speedMult: 1.15, spawnMinion: 'menos_tank', spawnCount: 2 },
@@ -129,7 +129,7 @@ export const ENEMIES = {
   },
   raid_boss_madara: {
     id: 'raid_boss_madara', name: 'Madara: Ten-Tails Sage', kind: 'boss', anime: 'crimson_chakra', isBoss: true, isRaidBoss: true,
-    baseHp: 17000, speed: 29, defense: 42, baseDamage: 25, reward: 950,
+    baseHp: 29000, speed: 29, defense: 50, baseDamage: 25, reward: 950,
     color: '#991b1b', color2: '#0f172a', eyeColor: '#c084fc', aura: '#a855f7',
     phases: [
       { threshold: 0.66, name: 'Phase 2: Perfect Susanoo', speedMult: 1.1, spawnMinion: 'susanoo_guard', spawnCount: 2 },
@@ -139,7 +139,7 @@ export const ENEMIES = {
   },
   raid_boss_sukuna: {
     id: 'raid_boss_sukuna', name: 'Sukuna: Malevolent Shrine', kind: 'boss', anime: 'domain_curses', isBoss: true, isRaidBoss: true,
-    baseHp: 19500, speed: 32, defense: 40, baseDamage: 30, reward: 1050,
+    baseHp: 33000, speed: 32, defense: 48, baseDamage: 30, reward: 1050,
     color: '#f8fafc', color2: '#7f1d1d', eyeColor: '#ef4444', aura: '#dc2626',
     phases: [
       { threshold: 0.66, name: 'Phase 2: Open Furnace', speedMult: 1.18, spawnMinion: 'finger_bearer', spawnCount: 2 },
@@ -149,7 +149,7 @@ export const ENEMIES = {
   },
   raid_boss_kaido: {
     id: 'raid_boss_kaido', name: 'Kaido: Azure Dragon', kind: 'boss', anime: 'grand_pirates', isBoss: true, isRaidBoss: true,
-    baseHp: 18500, speed: 31, defense: 48, baseDamage: 28, reward: 1000,
+    baseHp: 31500, speed: 31, defense: 56, baseDamage: 28, reward: 1000,
     color: '#38bdf8', color2: '#312e81', eyeColor: '#facc15', aura: '#f97316',
     phases: [
       { threshold: 0.66, name: 'Phase 2: Hybrid Conqueror', speedMult: 1.15, spawnMinion: 'pacifista', spawnCount: 2 },

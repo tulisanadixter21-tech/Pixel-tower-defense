@@ -116,6 +116,25 @@ function combineStatusEffects(effects) {
 }
 
 export const unitSystem = {
+  getAutomaticGodForm(unitId) {
+    const base = UNITS[unitId];
+    if (!base || base.baseRarity !== 'God' || !['summon', 'raid'].includes(base.obtainable)) return null;
+
+    const forms = EVOLUTIONS[unitId] || [];
+    const godForms = forms.filter(form => form.newRarity === 'God');
+    const finalGodForms = godForms.filter(form => !godForms.some(next => next.fromForm === form.formId));
+    return (finalGodForms.at(-1) || godForms.at(-1))?.formId || null;
+  },
+
+  createOwnedRecord(unitId, level = 1) {
+    return {
+      id: unitId,
+      level,
+      evoForm: this.getAutomaticGodForm(unitId),
+      obtainedAt: Date.now()
+    };
+  },
+
   getEvolutionForm(unitId, formId) {
     if (!formId) return null;
     const list = EVOLUTIONS[unitId] || [];

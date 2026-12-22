@@ -1,3 +1,5 @@
+import { unitSystem } from '../systems/unitSystem.js';
+
 const SAVE_KEY = 'anime_pixel_td_save_v1';
 
 export function createDefaultSave() {
@@ -51,10 +53,20 @@ export const saveManager = {
       if (!raw) return createDefaultSave();
       const parsed = JSON.parse(raw);
       const base = createDefaultSave();
-      return {
+      const ownedUnits = parsed.ownedUnits || base.ownedUnits;
+      let migratedGodForm = false;
+      for (const [unitId, owned] of Object.entries(ownedUnits)) {
+        const automaticGodForm = unitSystem.getAutomaticGodForm(unitId);
+        if (automaticGodForm && !owned.evoForm) {
+          owned.evoForm = automaticGodForm;
+          migratedGodForm = true;
+        }
+      }
+
+      const save = {
         ...base,
         ...parsed,
-        ownedUnits: parsed.ownedUnits || base.ownedUnits,
+        ownedUnits,
         inventory: parsed.inventory || base.inventory,
         loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length ? parsed.loadouts : base.loadouts,
         keybinds: {
@@ -68,6 +80,8 @@ export const saveManager = {
         summonHistory: Array.isArray(parsed.summonHistory) ? parsed.summonHistory : [],
         dailyReward: { ...base.dailyReward, ...(parsed.dailyReward || {}) }
       };
+      if (migratedGodForm) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      return save;
     } catch {
       return createDefaultSave();
     }

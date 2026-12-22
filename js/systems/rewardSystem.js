@@ -2,6 +2,7 @@ import { DROP_TABLES } from '../data/drops.js';
 import { UNITS } from '../data/units.js';
 import { DIFFICULTIES } from '../core/scaling.js';
 import { inventorySystem } from './inventorySystem.js';
+import { unitSystem } from './unitSystem.js';
 
 export const DAILY_REWARDS = [
   { day: 1, label: '300 Gems', coins: 300, gems: 300, unitExp: 100 },
@@ -89,9 +90,13 @@ export const rewardSystem = {
           const u = UNITS[entry.unitDrop];
           if (u) {
             if (!state.ownedUnits[u.id]) {
-              state.ownedUnits[u.id] = { id: u.id, level: 1, evoForm: null, obtainedAt: Date.now() };
+              state.ownedUnits[u.id] = unitSystem.createOwnedRecord(u.id);
               unlockedUnits.push(u);
             } else {
+              const automaticGodForm = unitSystem.getAutomaticGodForm(u.id);
+              if (automaticGodForm && !state.ownedUnits[u.id].evoForm) {
+                state.ownedUnits[u.id].evoForm = automaticGodForm;
+              }
               const fragId = `frag_${u.id}`;
               inventorySystem.addItem(state, fragId, 15);
               items.push({ id: fragId, name: `${u.name} Fragment`, qty: 15 });
@@ -127,8 +132,12 @@ export const rewardSystem = {
 
     state.raidTokens -= tokenCost;
     if (!state.ownedUnits[unit.id]) {
-      state.ownedUnits[unit.id] = { id: unit.id, level: 1, evoForm: null, obtainedAt: Date.now() };
+      state.ownedUnits[unit.id] = unitSystem.createOwnedRecord(unit.id);
       return { ok: true, isNew: true, unit };
+    }
+    const automaticGodForm = unitSystem.getAutomaticGodForm(unit.id);
+    if (automaticGodForm && !state.ownedUnits[unit.id].evoForm) {
+      state.ownedUnits[unit.id].evoForm = automaticGodForm;
     }
     inventorySystem.addItem(state, `frag_${unit.id}`, 20);
     return { ok: true, isNew: false, unit, fragments: 20 };

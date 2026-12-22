@@ -2,6 +2,7 @@ import { UNITS, UNIT_LIST } from '../data/units.js';
 import { RARITIES } from '../data/rarities.js';
 import { getFragmentId } from '../data/materials.js';
 import { inventorySystem } from './inventorySystem.js';
+import { unitSystem } from './unitSystem.js';
 import { audio } from '../core/audio.js';
 
 export const BANNERS = [
@@ -92,8 +93,12 @@ export const summoningSystem = {
 
       let dupFragments = 0;
       if (isNew) {
-        state.ownedUnits[unit.id] = { id: unit.id, level: 1, evoForm: null, obtainedAt: Date.now() };
+        state.ownedUnits[unit.id] = unitSystem.createOwnedRecord(unit.id);
       } else {
+        const automaticGodForm = unitSystem.getAutomaticGodForm(unit.id);
+        if (automaticGodForm && !state.ownedUnits[unit.id].evoForm) {
+          state.ownedUnits[unit.id].evoForm = automaticGodForm;
+        }
         dupFragments = RARITIES[unit.baseRarity]?.dupFragments || 10;
         inventorySystem.addItem(state, getFragmentId(unit.id), dupFragments);
       }

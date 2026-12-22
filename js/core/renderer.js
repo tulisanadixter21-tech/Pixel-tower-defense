@@ -116,6 +116,7 @@ export class BattleRenderer {
         } else {
           ctx.fillStyle = (c + r) % 2 === 0 ? theme.ground : theme.groundAlt;
           ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+          this.drawThemeMotif(ctx, theme, c, r, x, y);
           // Anime pixel landmark accents on edges
           if ((c === 0 || c === GRID_COLS - 1) && (r === 0 || r === GRID_ROWS - 1)) {
             ctx.fillStyle = theme.decor;
@@ -141,6 +142,73 @@ export class BattleRenderer {
     ctx.fillRect(end.x - 16, end.y - 16, 32, 32);
     ctx.strokeStyle = '#38bdf8';
     ctx.strokeRect(end.x - 16, end.y - 16, 32, 32);
+  }
+
+  drawThemeMotif(ctx, theme, col, row, x, y) {
+    const seed = (col * 17 + row * 11 + col * row * 3) % 19;
+    ctx.save();
+    ctx.globalAlpha = 0.17;
+    ctx.strokeStyle = theme.decor;
+    ctx.fillStyle = theme.decor;
+    ctx.lineWidth = 2;
+
+    if (theme.motif === 'spirit' && seed % 4 === 0) {
+      const px = x + 10 + (seed % 4) * 5;
+      const py = y + 12 + ((seed * 3) % 4) * 4;
+      ctx.beginPath();
+      ctx.moveTo(px, py - 4);
+      ctx.lineTo(px + 4, py);
+      ctx.lineTo(px, py + 4);
+      ctx.lineTo(px - 4, py);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme.motif === 'chakra' && seed % 7 === 0) {
+      const cx = x + 20;
+      const cy = y + 20;
+      ctx.beginPath();
+      ctx.moveTo(cx - 9, cy - 7);
+      ctx.lineTo(cx + 8, cy + 8);
+      ctx.moveTo(cx + 8, cy - 8);
+      ctx.lineTo(cx - 8, cy + 8);
+      ctx.moveTo(cx, cy - 11);
+      ctx.lineTo(cx, cy + 11);
+      ctx.stroke();
+    } else if (theme.motif === 'cursed' && seed % 6 === 0) {
+      ctx.beginPath();
+      ctx.moveTo(x + 9, y + 7);
+      ctx.lineTo(x + 14, y + 15);
+      ctx.lineTo(x + 10, y + 21);
+      ctx.lineTo(x + 17, y + 26);
+      ctx.lineTo(x + 14, y + 33);
+      ctx.moveTo(x + 29, y + 5);
+      ctx.lineTo(x + 25, y + 13);
+      ctx.lineTo(x + 31, y + 18);
+      ctx.stroke();
+    } else if (theme.motif === 'ocean' && seed % 3 === 0) {
+      for (let line = 0; line < 2; line++) {
+        ctx.beginPath();
+        const yy = y + 14 + line * 9;
+        ctx.moveTo(x + 5, yy);
+        ctx.quadraticCurveTo(x + 12, yy - 4, x + 20, yy);
+        ctx.quadraticCurveTo(x + 28, yy + 4, x + 35, yy);
+        ctx.stroke();
+      }
+    } else if (theme.motif === 'wisteria' && seed % 5 === 0) {
+      const cx = x + 20;
+      const cy = y + 20;
+      for (let petal = 0; petal < 5; petal++) {
+        const angle = (Math.PI * 2 * petal) / 5;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(angle) * 5, cy + Math.sin(angle) * 5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   drawPlacementPreview(ctx, sim, hoverTile, selectedDeckUnit) {

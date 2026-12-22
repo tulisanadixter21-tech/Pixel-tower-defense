@@ -65,7 +65,7 @@ export function generateStageWaves(stage, difficulty = 'Normal') {
     waves.push({
       waveNum: w,
       groups,
-      waveClearBonus: Math.round((85 + w * 22 + stage.stageIndex * 8) * diff.rewardMult * 0.65)
+      waveClearBonus: Math.round((120 + w * 34 + stage.stageIndex * 10) * diff.rewardMult)
     });
   }
 

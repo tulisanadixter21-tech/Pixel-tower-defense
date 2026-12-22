@@ -1,4 +1,4 @@
-import { ALL_STAGES, getStageById, isStageUnlocked } from '../data/stages.js';
+import { ALL_STAGES, getStageById, isStageUnlocked, MAP_THEMES } from '../data/stages.js';
 import { unitSystem } from '../systems/unitSystem.js';
 import { rewardSystem } from '../systems/rewardSystem.js';
 import { GameController } from '../core/game.js';
@@ -19,6 +19,7 @@ export function renderBattlePage(container, ctx, params = {}) {
   const { state, save, toast, navigate } = ctx;
   const stage = getStageById(params.stageId);
   const difficulty = params.difficulty || 'Normal';
+  const mapTheme = MAP_THEMES[stage.anime];
   const activeLoadout = unitSystem.getActiveLoadout(state);
   const loadoutUnits = activeLoadout.slots
     .filter(Boolean)
@@ -30,6 +31,8 @@ export function renderBattlePage(container, ctx, params = {}) {
       <div class="flex-row">
         <h1 id="battle-heading" tabindex="-1" style="font-size:1.05rem;">${stage.stageCode}: ${stage.name} (${difficulty})</h1>
         <span class="badge rarity-Epic" id="btl-wave">Wave 0 / ${stage.waves}</span>
+        <span class="badge" style="border-color:${mapTheme?.decor || '#38bdf8'}; color:${mapTheme?.decor || '#38bdf8'};">${mapTheme?.name || 'Battlefield'}</span>
+        <span class="currency-pill">Last clear: <strong id="btl-wave-reward" style="color:var(--accent-gold);">—</strong></span>
         <span class="currency-pill">HP: <strong id="btl-hp" style="color:var(--accent-emerald);">${stage.baseHp}</strong></span>
         <span class="currency-pill">Yen: <strong id="btl-cash" style="color:var(--accent-gold);">${stage.startingCash}</strong></span>
       </div>
@@ -100,6 +103,7 @@ export function renderBattlePage(container, ctx, params = {}) {
   const hpEl = container.querySelector('#btl-hp');
   const cashEl = container.querySelector('#btl-cash');
   const waveEl = container.querySelector('#btl-wave');
+  const waveRewardEl = container.querySelector('#btl-wave-reward');
   const bossBannerEl = container.querySelector('#btl-boss-banner');
   const inspectorEl = container.querySelector('#btl-inspector');
 
@@ -110,6 +114,7 @@ export function renderBattlePage(container, ctx, params = {}) {
     hpEl.style.color = sim.baseHp <= 5 ? '#f87171' : 'var(--accent-emerald)';
     cashEl.textContent = sim.cash;
     waveEl.textContent = `Wave ${Math.max(0, sim.waveIndex + 1)} / ${sim.waves.length}`;
+    waveRewardEl.textContent = sim.lastWaveClearBonus ? `+${sim.lastWaveClearBonus.toLocaleString()}¥` : '—';
 
     if (sim.bossBanner) {
       bossBannerEl.style.display = 'block';

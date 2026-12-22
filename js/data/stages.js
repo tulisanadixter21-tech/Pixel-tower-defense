@@ -21,19 +21,19 @@ export const MAP_LAYOUTS = {
 
 export const MAP_THEMES = {
   soul_blade: {
-    ground: '#162032', groundAlt: '#1b273d', path: '#2e3e5c', pathEdge: '#475f8a', decor: '#38bdf8', name: 'Seireitei & Hueco'
+    ground: '#162032', groundAlt: '#1b273d', path: '#2e3e5c', pathEdge: '#475f8a', decor: '#38bdf8', motif: 'spirit', name: 'Seireitei & Hueco'
   },
   crimson_chakra: {
-    ground: '#1a281d', groundAlt: '#213224', path: '#544232', pathEdge: '#785e46', decor: '#fb923c', name: 'Shinobi Valley'
+    ground: '#1a281d', groundAlt: '#213224', path: '#544232', pathEdge: '#785e46', decor: '#fb923c', motif: 'chakra', name: 'Shinobi Valley'
   },
   domain_curses: {
-    ground: '#171326', groundAlt: '#1f1933', path: '#2d2645', pathEdge: '#584785', decor: '#a855f7', name: 'Shibuya Station'
+    ground: '#171326', groundAlt: '#1f1933', path: '#2d2645', pathEdge: '#584785', decor: '#a855f7', motif: 'cursed', name: 'Shibuya Station'
   },
   grand_pirates: {
-    ground: '#142636', groundAlt: '#182f42', path: '#5c462e', pathEdge: '#856542', decor: '#facc15', name: 'Onigashima Harbor'
+    ground: '#142636', groundAlt: '#182f42', path: '#5c462e', pathEdge: '#856542', decor: '#facc15', motif: 'ocean', name: 'Onigashima Harbor'
   },
   demon_corps: {
-    ground: '#1b1621', groundAlt: '#241c2c', path: '#3f2e3e', pathEdge: '#694b66', decor: '#34d399', name: 'Wisteria Castle'
+    ground: '#1b1621', groundAlt: '#241c2c', path: '#3f2e3e', pathEdge: '#694b66', decor: '#34d399', motif: 'wisteria', name: 'Wisteria Castle'
   }
 };
 
@@ -174,7 +174,7 @@ export const LEGEND_STAGES = [
 export const RAID_STAGES = [
   {
     id: 'raid_aizen', mode: 'raid', anime: 'soul_blade', stageIndex: 22, stageCode: 'R-1',
-    name: 'Raid: Hueco Throne', layout: 'fortress_loop', waves: 12,
+    name: 'Raid: Hueco Throne', layout: 'fortress_loop', waves: 20,
     recLevel: 22, recRarity: 'Mythic', enemies: ['hollow_runner', 'menos_tank'],
     bossId: 'raid_boss_aizen', dropTableId: 'raid_aizen', startingCash: 1450, baseHp: 25,
     exclusiveUnit: 'aizen',
@@ -183,7 +183,7 @@ export const RAID_STAGES = [
   },
   {
     id: 'raid_madara', mode: 'raid', anime: 'crimson_chakra', stageIndex: 24, stageCode: 'R-2',
-    name: 'Raid: Ten-Tails War', layout: 'spiral_u', waves: 13,
+    name: 'Raid: Ten-Tails War', layout: 'spiral_u', waves: 20,
     recLevel: 26, recRarity: 'God', enemies: ['white_zetsu', 'susanoo_guard'],
     bossId: 'raid_boss_madara', dropTableId: 'raid_madara', startingCash: 1600, baseHp: 25,
     exclusiveUnit: 'madara',
@@ -192,7 +192,7 @@ export const RAID_STAGES = [
   },
   {
     id: 'raid_kaido', mode: 'raid', anime: 'grand_pirates', stageIndex: 25, stageCode: 'R-3',
-    name: 'Raid: Azure Yonko', layout: 'long_march', waves: 13,
+    name: 'Raid: Azure Yonko', layout: 'long_march', waves: 20,
     recLevel: 28, recRarity: 'Secret', enemies: ['cp_assassin', 'pacifista'],
     bossId: 'raid_boss_kaido', dropTableId: 'raid_kaido', startingCash: 1650, baseHp: 25,
     exclusiveUnit: 'kaido',
@@ -201,7 +201,7 @@ export const RAID_STAGES = [
   },
   {
     id: 'raid_sukuna', mode: 'raid', anime: 'domain_curses', stageIndex: 27, stageCode: 'R-4',
-    name: 'Raid: Malevolent Shrine', layout: 'serpentine', waves: 14,
+    name: 'Raid: Malevolent Shrine', layout: 'serpentine', waves: 20,
     recLevel: 30, recRarity: 'God', enemies: ['curse_hound', 'finger_bearer'],
     bossId: 'raid_boss_sukuna', dropTableId: 'raid_sukuna', startingCash: 1800, baseHp: 25,
     exclusiveUnit: 'sukuna',

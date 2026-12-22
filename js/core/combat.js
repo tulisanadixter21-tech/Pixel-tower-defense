@@ -17,6 +17,7 @@ export class BattleSimulation {
     this.maxBaseHp = stage.baseHp;
 
     this.waveIndex = -1; // -1 before wave 1 starts
+    this.lastWaveClearBonus = 0;
     this.spawnQueue = [];
     this.spawnTimer = 0;
     this.waveActive = false;
@@ -257,7 +258,8 @@ export class BattleSimulation {
       this.waveActive = false;
       const wave = this.waves[this.waveIndex];
       if (wave) {
-        this.cash += wave.waveClearBonus;
+        this.lastWaveClearBonus = wave.waveClearBonus;
+        this.cash += this.lastWaveClearBonus;
       }
       if (this.waveIndex + 1 >= this.waves.length) {
         this.status = 'victory';

@@ -59,30 +59,31 @@ export function renderBattlePage(container, ctx, params = {}) {
           </p>
         </div>
 
-        <div class="panel">
-          <div class="panel-title">Battle Tips</div>
+        <div class="panel battle-deck-panel">
+          <div class="battle-deck-heading"><span class="panel-title">Squad Deployment</span><button type="button" id="btl-cancel-place" class="btn btn-secondary btn-sm">Cancel <kbd>${formatKeyCode(ctx.state.keybinds.cancelPlacement)}</kbd></button></div>
+          <div class="battle-deck" id="btl-deck">
+            ${loadoutUnits.map((u, idx) => `
+              <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
+                <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="36" height="36"></canvas>
+                <span class="deck-unit-info">
+                  <strong>${u.displayName}</strong>
+                  <span class="deck-unit-passive" title="${u.passive ? `${u.passive.name}: ${u.passive.desc}` : 'No passive'}">${u.passive ? `${u.passive.name}: ${u.passive.desc}` : 'No passive'}</span>
+                </span>
+                <span class="deck-unit-meta"><span class="deck-key-hint">${formatKeyCode(ctx.state.keybinds.slots[idx] || `Digit${idx + 1}`)}</span><span class="mono" style="color:var(--accent-gold);">${u.cost}¥</span><span class="muted js-deck-count" data-unit="${u.id}">0 / ${u.maxPlaced}</span></span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <details class="panel battle-tips">
+          <summary>Battle Tips</summary>
           <ul class="muted" style="font-size:0.78rem; display:flex; flex-direction:column; gap:0.28rem;">
             <li>&bull; <strong>Support</strong> towers boost nearby allies' DMG &amp; Speed.</li>
             <li>&bull; <strong>True</strong> damage ignores enemy armor &amp; Boss defense.</li>
             <li>&bull; <strong>Call Early Wave</strong> grants bonus Yen!</li>
           </ul>
-        </div>
+        </details>
       </aside>
-    </div>
-
-    <div class="panel battle-deck-panel">
-      <div class="battle-deck-heading"><span class="panel-title">Squad Deployment</span><button type="button" id="btl-cancel-place" class="btn btn-secondary btn-sm">Cancel Placement <kbd>${formatKeyCode(ctx.state.keybinds.cancelPlacement)}</kbd></button></div>
-      <div class="battle-deck" id="btl-deck">
-        ${loadoutUnits.map((u, idx) => `
-          <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
-            <span class="deck-key-hint">${formatKeyCode(ctx.state.keybinds.slots[idx] || `Digit${idx + 1}`)}</span>
-            <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="36" height="36"></canvas>
-            <strong style="font-size:0.75rem;">${u.displayName}</strong>
-            <span class="mono" style="color:var(--accent-gold);">${u.cost}¥</span>
-            <span class="muted js-deck-count" data-unit="${u.id}">0 / ${u.maxPlaced}</span>
-          </button>
-        `).join('')}
-      </div>
     </div>
   `;
 
@@ -223,6 +224,18 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
   const sim = controller.sim;
   const tower = sim.towers.find(t => t.instanceId === controller.selectedTowerId);
   if (!tower) {
+    const selectedUnit = sim.loadoutUnits.find(unit => unit.id === controller.selectedDeckUnitId);
+    if (selectedUnit) {
+      el.innerHTML = `
+        <div class="flex-between" style="margin-bottom:0.45rem;">
+          <strong style="color:${selectedUnit.rarityColor};">${selectedUnit.displayName}</strong>
+          <span class="badge rarity-${selectedUnit.rarity}">Deployment</span>
+        </div>
+        ${selectedUnit.passive ? `<p class="muted" style="font-size:0.76rem; margin-bottom:0.4rem;"><strong style="color:var(--accent-cyan);">${selectedUnit.passive.name}:</strong> ${selectedUnit.passive.desc}</p>` : '<p class="muted" style="font-size:0.76rem;">No passive ability.</p>'}
+        <p class="muted" style="font-size:0.74rem;"><strong>Ability:</strong> ${selectedUnit.ability.name}</p>
+      `;
+      return;
+    }
     el.innerHTML = `
       <div class="panel-title">Deployment &amp; Inspector</div>
       <p class="muted" style="font-size:0.83rem;">

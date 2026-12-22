@@ -95,9 +95,8 @@ export class BattleSimulation {
     this.cash -= cost;
     t.investedCash += cost;
     t.tier += 1;
-    t.damage = Math.round(t.damage * 1.36);
-    t.range = Math.round(t.range * 1.07);
-    t.attackSpeed = Number((t.attackSpeed * 0.91).toFixed(2));
+    t.damage = Math.round(t.damage * 1.18);
+    t.range = Math.round(t.range * 1.05);
     this.effects.push({ kind: 'ring', x: t.x, y: t.y, radius: 42, color: '#facc15', ttl: 0.4, maxTtl: 0.4 });
     audio.upgrade();
     return { ok: true, tower: t };

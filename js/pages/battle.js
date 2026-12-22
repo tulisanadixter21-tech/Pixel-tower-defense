@@ -67,7 +67,7 @@ export function renderBattlePage(container, ctx, params = {}) {
               const passiveSummary = passives.map(passive => `${passive.name}: ${passive.desc}`).join(' | ') || 'No passive';
               return `
               <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
-                <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="36" height="36"></canvas>
+                <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="48" height="48"></canvas>
                 <span class="deck-unit-info">
                   <strong>${u.displayName}</strong>
                   <span class="deck-unit-passive" title="${passiveSummary}">${passives.length} passive${passives.length === 1 ? '' : 's'} · ${passiveSummary}</span>
@@ -267,7 +267,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
 
     <div class="stat-table" style="margin-bottom:0.6rem; font-size:0.78rem;">
       <div class="stat-cell"><span>DMG</span><strong>${tower.damage}</strong></div>
-      <div class="stat-cell"><span>SPD</span><strong>${tower.attackSpeed}s</strong></div>
+      <div class="stat-cell"><span>SPA</span><strong>${tower.attackSpeed}s</strong></div>
       <div class="stat-cell"><span>RNG</span><strong>${tower.range}</strong></div>
       <div class="stat-cell"><span>Total DMG</span><strong>${tower.totalDamage}</strong></div>
     </div>

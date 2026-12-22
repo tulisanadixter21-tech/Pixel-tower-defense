@@ -108,7 +108,7 @@ export class BattleRenderer {
     const previewSprite = getUnitSpriteCanvas(selectedDeckUnit.appearance, 'idle', 0);
     ctx.setLineDash([]);
     ctx.globalAlpha = valid ? 0.82 : 0.48;
-    ctx.drawImage(previewSprite, cx - 22, cy - 26, 44, 44);
+    ctx.drawImage(previewSprite, cx - 30, cy - 36, 60, 60);
     ctx.restore();
   }
 
@@ -164,7 +164,7 @@ export class BattleRenderer {
       }
 
       const sprite = getUnitSpriteCanvas(t.unit.appearance, animState, frame);
-      const drawSize = 44;
+      const drawSize = 60;
       const half = drawSize / 2;
       ctx.save();
       if (t.facingLeft) {

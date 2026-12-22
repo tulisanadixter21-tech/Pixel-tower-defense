@@ -136,7 +136,8 @@ export const unitSystem = {
     ]);
 
     const damage = Math.round(base.damage * boosts.damage * levelMult);
-    const attackSpeed = Number((base.attackSpeed * boosts.attackSpeed).toFixed(2));
+    const rawAttackInterval = base.attackSpeed * boosts.attackSpeed * (rarityCfg.attackIntervalMult || 1);
+    const attackSpeed = Number(Math.min(12, Math.max(rarity === 'God' ? 5 : 0.5, rawAttackInterval)).toFixed(2));
     const range = Math.round(base.range * boosts.range);
     const dps = Math.round(damage / Math.max(0.25, attackSpeed));
 

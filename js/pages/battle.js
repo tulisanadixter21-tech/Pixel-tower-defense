@@ -1,4 +1,4 @@
-import { getStageById } from '../data/stages.js';
+import { ALL_STAGES, getStageById, isStageUnlocked } from '../data/stages.js';
 import { unitSystem } from '../systems/unitSystem.js';
 import { rewardSystem } from '../systems/rewardSystem.js';
 import { GameController } from '../core/game.js';
@@ -323,6 +323,9 @@ function showBattleResultModal(status, stage, difficulty, ctx) {
   if (status === 'victory') {
     const reward = rewardSystem.grantStageClearRewards(state, stage, difficulty);
     save();
+    const stageIndex = ALL_STAGES.findIndex(candidate => candidate.id === stage.id);
+    const nextCandidate = stageIndex >= 0 ? ALL_STAGES[stageIndex + 1] : null;
+    const nextStage = nextCandidate && isStageUnlocked(nextCandidate, state.completedStages) ? nextCandidate : null;
     titleEl.textContent = `Victory! ${stage.stageCode}: ${stage.name}`;
     bodyEl.innerHTML = `
       <div class="stat-table">
@@ -350,10 +353,16 @@ function showBattleResultModal(status, stage, difficulty, ctx) {
       </div>
 
       <div class="dialog-actions">
+        ${nextStage ? `<button type="button" id="res-next" class="btn btn-gold" autofocus>Next Stage: ${nextStage.stageCode} ${nextStage.name}</button>` : ''}
         <button type="button" id="res-replay" class="btn btn-secondary">Replay Stage</button>
-        <button type="button" id="res-return" class="btn btn-primary" autofocus>Back to Stages</button>
+        <button type="button" id="res-return" class="btn btn-primary" ${nextStage ? '' : 'autofocus'}>Back to Stages</button>
       </div>
     `;
+
+    bodyEl.querySelector('#res-next')?.addEventListener('click', () => {
+      dialog.close();
+      ctx.startBattle(nextStage.id, difficulty);
+    });
   } else {
     titleEl.textContent = `Defeat — ${stage.name}`;
     bodyEl.innerHTML = `

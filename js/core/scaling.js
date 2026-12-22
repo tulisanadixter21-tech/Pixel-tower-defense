@@ -7,9 +7,9 @@ export const DIFFICULTIES = {
 };
 
 export const MODE_SCALING = {
-  story: { hpMult: 1.0, countBonus: 0, defAdd: 0 },
-  legend: { hpMult: 1.55, countBonus: 3, defAdd: 4 },
-  raid: { hpMult: 4.2, countBonus: 8, defAdd: 12 }
+  story: { hpMult: 1.0, countBonus: 0, defAdd: 0, takedownRewardMult: 1.0 },
+  legend: { hpMult: 1.55, countBonus: 3, defAdd: 4, takedownRewardMult: 1.0 },
+  raid: { hpMult: 4.2, countBonus: 8, defAdd: 12, takedownRewardMult: 2.25 }
 };
 
 export function computeEnemyStats(enemyId, stage, waveNum, difficulty = 'Normal') {
@@ -30,7 +30,7 @@ export function computeEnemyStats(enemyId, stage, waveNum, difficulty = 'Normal'
     hp,
     speed,
     defense,
-    reward: Math.round(tpl.reward * (1 + stage.stageIndex * 0.04))
+    reward: Math.round(tpl.reward * (1 + stage.stageIndex * 0.04) * (modeCfg.takedownRewardMult || 1) * diff.rewardMult)
   };
 }
 

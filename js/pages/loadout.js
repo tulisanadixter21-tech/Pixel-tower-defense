@@ -40,7 +40,7 @@ export function renderLoadoutPage(container, ctx) {
     <div class="page-header">
       <div>
         <h1 id="loadout-heading" tabindex="-1">Squad Loadout &amp; Barracks</h1>
-        <p class="page-subtitle">Build up to 3 saved 6-unit teams, level up heroes, and inspect combat stats.</p>
+        <p class="page-subtitle">Build up to 3 saved 6-unit teams, inspect combat stats, and toggle shiny palettes from unit Info.</p>
       </div>
       <div class="flex-row">
         <span class="currency-pill">Unit EXP Pool: <strong>${state.unitExp}</strong></span>
@@ -77,6 +77,7 @@ export function renderLoadoutPage(container, ctx) {
                   <canvas class="pixel-canvas js-slot-sprite" data-unit="${u.id}" width="44" height="44"></canvas>
                   <strong style="font-size:0.8rem; text-align:center;">${u.displayName}</strong>
                   <span class="badge rarity-${u.rarity}">${u.rarity} LV${u.level}</span>
+                  ${u.appearance.shiny ? '<span class="badge rarity-God">SHINY</span>' : ''}
                   <div class="flex-row">
                     <button type="button" class="btn btn-secondary btn-sm js-slot-target" data-slot="${idx}">Swap</button>
                     <button type="button" class="btn btn-danger btn-sm js-slot-remove" data-slot="${idx}">&times;</button>
@@ -134,6 +135,7 @@ export function renderLoadoutPage(container, ctx) {
                 <div class="unit-card-name" title="${u.displayName}">${u.displayName}</div>
                 <div class="unit-card-meta">
                   <span class="badge rarity-${u.rarity}">${u.rarity}</span>
+                  ${u.appearance.shiny ? '<span class="badge rarity-God">SHINY</span>' : ''}
                   <span>LV ${u.level} &bull; ${u.role}</span>
                 </div>
                 <div class="muted" style="font-size:0.74rem;">${u.evoFormId ? 'Evolved Form' : 'Base Form'} &bull; DPS ${u.dps}</div>
@@ -272,6 +274,9 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
     <div class="flex-between">
       <button type="button" id="btn-set-partner" class="btn btn-secondary btn-sm">Set Home Avatar</button>
       <div class="flex-row">
+        <button type="button" id="btn-toggle-shiny" class="btn ${u.appearance.shiny ? 'btn-gold' : 'btn-secondary'} btn-sm">
+          ✨ Shiny: ${u.appearance.shiny ? 'ON' : 'OFF'}
+        </button>
         <button type="button" id="btn-lv-up" class="btn btn-primary" ${u.level >= 50 ? 'disabled' : ''}>
           Level Up (${lvCost.unitExp} EXP + ${lvCost.coins}c)
         </button>
@@ -286,6 +291,15 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
     state.avatarUnitId = unitId;
     save();
     toast(`${u.displayName} set as Commander Avatar!`, 'success');
+  });
+
+  body.querySelector('#btn-toggle-shiny')?.addEventListener('click', () => {
+    state.ownedUnits[unitId].shiny = !state.ownedUnits[unitId].shiny;
+    save();
+    const shiny = state.ownedUnits[unitId].shiny;
+    toast(`${u.displayName} shiny palette ${shiny ? 'enabled' : 'disabled'}.`, 'success');
+    openUnitInspector(unitId, ctx, onRefresh);
+    if (onRefresh) onRefresh();
   });
 
   body.querySelector('#btn-lv-up')?.addEventListener('click', () => {

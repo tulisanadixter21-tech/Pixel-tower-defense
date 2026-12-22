@@ -111,6 +111,7 @@ export function renderCollectionPage(container, ctx) {
               <div class="unit-card-name">${u.displayName}</div>
               <div class="unit-card-meta">
                 <span class="badge rarity-${u.rarity}">${u.rarity}</span>
+                ${u.appearance.shiny ? '<span class="badge rarity-God">SHINY</span>' : ''}
                 <span>${owned ? `LV ${u.level}` : u.obtainable === 'raid' ? 'Raid Drop' : 'Summon'}</span>
               </div>
               <div class="muted" style="font-size:0.74rem;">${ANIMES[u.anime].name} &bull; ${u.role}</div>

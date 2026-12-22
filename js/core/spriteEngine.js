@@ -4,6 +4,13 @@
 
 const spriteCache = new Map();
 const pngCache = new Map();
+const SHINY_HUES = {
+  rukia: 194, uryu: 46, ichigo: 350, byakuya: 48, aizen: 274,
+  sakura: 337, kakashi: 47, naruto: 42, sasuke: 224, madara: 42,
+  nobara: 332, yuji: 8, megumi: 48, gojo: 192, sukuna: 2,
+  nami: 45, zoro: 137, luffy: 46, law: 188, kaido: 25,
+  shinobu: 290, zenitsu: 48, tanjiro: 22, rengoku: 27, yoriichi: 48
+};
 
 const AVAILABLE_PNGS = new Set([
   'rukia', 'rukia_2', 'uryu', 'ichigo', 'ichigo_2', 'byakuya', 'aizen',
@@ -81,8 +88,94 @@ function rectOutline(ctx, x, y, w, h, fill, outline = '#090b12') {
   px(ctx, x, y, fill, w, h);
 }
 
-// Detailed 48x48 anime character sprite (uses custom PNG if available, with procedural fallback)
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b); const min = Math.min(r, g, b);
+  const delta = max - min;
+  let h = 0;
+  const l = (max + min) / 2;
+  let s = 0;
+  if (delta) {
+    s = delta / (1 - Math.abs(2 * l - 1));
+    if (max === r) h = ((g - b) / delta) % 6;
+    else if (max === g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return [h, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  const chroma = (1 - Math.abs(2 * l - 1)) * s;
+  const x = chroma * (1 - Math.abs((h / 60) % 2 - 1));
+  const m = l - chroma / 2;
+  let rgb = [0, 0, 0];
+  if (h < 60) rgb = [chroma, x, 0];
+  else if (h < 120) rgb = [x, chroma, 0];
+  else if (h < 180) rgb = [0, chroma, x];
+  else if (h < 240) rgb = [0, x, chroma];
+  else if (h < 300) rgb = [x, 0, chroma];
+  else rgb = [chroma, 0, x];
+  return rgb.map(channel => Math.round((channel + m) * 255));
+}
+
+function makeShinySprite(base, appearance, animState, frame, sourceMode) {
+  const unitId = appearance?.unitId;
+  const hue = SHINY_HUES[unitId] ?? 46;
+  const accent = appearance?.rarityColor || '#fef08a';
+  const key = `shiny:${unitId}:${appearance?.evoFormId || ''}:${hue}:${sourceMode}:${animState}:${frame}`;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+
+  const { canvas, ctx } = createOffscreen(base.width, base.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(base, 0, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (pixels.data[i + 3] < 24) continue;
+    const [oldHue, saturation, lightness] = rgbToHsl(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]);
+    if (saturation < 0.08) {
+      // Keep deep outlines while warming whites and silver into the shiny palette.
+      if (lightness > 0.58) {
+        const warmth = Math.min(0.24, (lightness - 0.58) * 0.6);
+        const [r, g, b] = hslToRgb(hue, 0.22, lightness);
+        pixels.data[i] = Math.round(pixels.data[i] * (1 - warmth) + r * warmth);
+        pixels.data[i + 1] = Math.round(pixels.data[i + 1] * (1 - warmth) + g * warmth);
+        pixels.data[i + 2] = Math.round(pixels.data[i + 2] * (1 - warmth) + b * warmth);
+      }
+      continue;
+    }
+    const mixedHue = (oldHue * 0.28 + hue * 0.72) % 360;
+    const [r, g, b] = hslToRgb(mixedHue, Math.min(1, saturation * 1.08), lightness);
+    pixels.data[i] = r; pixels.data[i + 1] = g; pixels.data[i + 2] = b;
+  }
+  ctx.putImageData(pixels, 0, 0);
+
+  // Four deterministic pixel glints give the shiny form a small animated sparkle.
+  const scale = canvas.width / 64;
+  const sparkle = frame % 2;
+  ctx.fillStyle = '#fff7c2';
+  const points = [[10 + sparkle * 3, 16], [49 - sparkle * 3, 21], [14, 48 - sparkle * 2], [48, 45 + sparkle * 2]]
+    .map(([x, y]) => [Math.round(x * scale), Math.round(y * scale)]);
+  for (const [x, y] of points) {
+    px(ctx, x, y, accent, Math.max(1, Math.round(3 * scale)), 1);
+    px(ctx, x + 1, y - 1, '#fff7c2', 1, Math.max(2, Math.round(3 * scale)));
+  }
+  spriteCache.set(key, canvas);
+  return canvas;
+}
+
+// Detailed character sprite with an optional per-unit shiny palette.
 export function getUnitSpriteCanvas(appearance, animState = 'idle', frame = 0) {
+  if (!appearance?.shiny) return getBaseUnitSpriteCanvas(appearance, animState, frame);
+  const baseAppearance = { ...appearance, shiny: false };
+  const base = getBaseUnitSpriteCanvas(baseAppearance, animState, frame);
+  const pngKey = resolvePngKey(appearance);
+  const pngImage = pngKey ? getOrLoadPng(pngKey) : null;
+  const sourceMode = pngImage?.complete && pngImage.naturalWidth > 0 ? 'png' : 'procedural';
+  return makeShinySprite(base, appearance, animState, frame, sourceMode);
+}
+
+function getBaseUnitSpriteCanvas(appearance, animState = 'idle', frame = 0) {
   const pngKey = resolvePngKey(appearance);
   const pngImg = pngKey ? getOrLoadPng(pngKey) : null;
   if (pngImg && pngImg.complete && pngImg.naturalWidth > 0) {

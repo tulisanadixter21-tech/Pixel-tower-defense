@@ -167,7 +167,8 @@ export const unitSystem = {
       ...base.appearance,
       ...evolutionPath.reduce((merged, form) => ({ ...merged, ...(form.appearanceOverride || {}) }), {}),
       unitId,
-      evoFormId
+      evoFormId,
+      shiny: Boolean(owned?.shiny)
     };
     const rarityAbilityScale = evo ? 1 + Math.max(0, rarityCfg.order - 1) * 0.08 : 1;
     const ability = evo

@@ -65,6 +65,7 @@ export const RARITIES = {
     color: '#fef08a',
     glow: 'rgba(254, 240, 138, 0.85)',
     statMult: 3.35,
+    damageMult: 1.25,
     maxTowerTier: 8,
     attackIntervalMult: 7.0,
     maxPlaced: 1,

@@ -163,7 +163,9 @@ export const unitSystem = {
       ...evolutionPath.map(form => form.newStatusEffect || makeEvolutionStatusEffect(base, form))
     ]);
 
-    const damage = Math.round(base.damage * boosts.damage * levelMult);
+    // God rarity is limited to one placement and attacks slowly, so give it a
+    // clear damage reward that applies to base and evolved God units alike.
+    const damage = Math.round(base.damage * boosts.damage * levelMult * (rarityCfg.damageMult || 1));
     const rawAttackInterval = base.attackSpeed * boosts.attackSpeed * (rarityCfg.attackIntervalMult || 1);
     const attackSpeed = Number(Math.min(12, Math.max(rarity === 'God' ? 5 : 0.5, rawAttackInterval)).toFixed(2));
     const range = Math.round(base.range * boosts.range);

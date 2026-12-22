@@ -67,6 +67,7 @@ function switchDomPage(pageName, params = {}) {
     cleanupBattle();
   }
   currentPage = pageName;
+  document.body.classList.toggle('is-battle-active', pageName === 'battle');
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('is-active', btn.dataset.page === pageName);
@@ -132,12 +133,62 @@ function openSettingsModal() {
       <button type="button" id="set-save-name" class="btn btn-secondary btn-sm">Update</button>
     </div>
 
+    <section class="settings-keybinds">
+      <div>
+        <h2>Battle Keybinds</h2>
+        <p class="muted">Click a key, then press the new key you want to use.</p>
+      </div>
+      <div class="keybind-grid">
+        ${state.keybinds.slots.map((code, i) => `
+          <div class="keybind-row"><span>Deploy slot ${i + 1}</span><button type="button" class="btn btn-secondary btn-sm js-bind-key" data-bind="slot-${i}">${formatKeyCode(code)}</button></div>
+        `).join('')}
+        <div class="keybind-row"><span>Cancel unit placement</span><button type="button" class="btn btn-secondary btn-sm js-bind-key" data-bind="cancelPlacement">${formatKeyCode(state.keybinds.cancelPlacement)}</button></div>
+      </div>
+      <button type="button" id="set-reset-keybinds" class="btn btn-secondary btn-sm">Restore Default Keys</button>
+    </section>
+
     <div style="display:flex; flex-direction:column; gap:0.55rem;">
       <button type="button" id="set-manual-save" class="btn btn-primary">Save Progress Now</button>
       <button type="button" id="set-export" class="btn btn-secondary">Copy Save JSON to Clipboard</button>
       <button type="button" id="set-new-game" class="btn btn-danger">Reset Progress / New Game</button>
     </div>
   `;
+
+  body.querySelectorAll('.js-bind-key').forEach(button => {
+    button.addEventListener('click', () => {
+      button.textContent = 'Press a key…';
+      button.classList.add('is-listening');
+      const onKey = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const code = event.code;
+        const duplicateSlot = state.keybinds.slots.findIndex((bound, i) => bound === code && button.dataset.bind !== `slot-${i}`);
+        const duplicateCancel = state.keybinds.cancelPlacement === code && button.dataset.bind !== 'cancelPlacement';
+        if (duplicateSlot >= 0 || duplicateCancel) {
+          toast('That key is already assigned. Choose another key.', 'warn');
+        } else if (button.dataset.bind === 'cancelPlacement') {
+          state.keybinds.cancelPlacement = code;
+          save();
+        } else {
+          state.keybinds.slots[Number(button.dataset.bind.slice(5))] = code;
+          save();
+        }
+        button.textContent = formatKeyCode(button.dataset.bind === 'cancelPlacement'
+          ? state.keybinds.cancelPlacement
+          : state.keybinds.slots[Number(button.dataset.bind.slice(5))]);
+        button.classList.remove('is-listening');
+        window.removeEventListener('keydown', onKey, true);
+      };
+      window.addEventListener('keydown', onKey, true);
+    });
+  });
+
+  body.querySelector('#set-reset-keybinds')?.addEventListener('click', () => {
+    state.keybinds.slots = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
+    state.keybinds.cancelPlacement = 'Escape';
+    save();
+    openSettingsModal();
+  });
 
   body.querySelector('#set-save-name')?.addEventListener('click', () => {
     const val = body.querySelector('#set-name').value.trim();
@@ -171,7 +222,16 @@ function openSettingsModal() {
     }
   });
 
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+}
+
+function formatKeyCode(code) {
+  if (!code) return 'Unbound';
+  if (code === 'Space') return 'Space';
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+  if (code.startsWith('Key')) return code.slice(3);
+  return code;
 }
 
 function confirmAction(message) {

@@ -8,6 +8,7 @@ export class GameController {
     this.sim = new BattleSimulation(stage, difficulty, loadoutUnits);
     this.renderer = new BattleRenderer(canvas);
     this.callbacks = callbacks;
+    this.keybinds = callbacks.keybinds || { slots: [], cancelPlacement: 'Escape' };
 
     this.hoverTile = null;
     this.selectedDeckUnitId = loadoutUnits[0]?.id || null;
@@ -65,6 +66,29 @@ export class GameController {
     this.canvas.addEventListener('pointermove', this.onMove);
     this.canvas.addEventListener('pointerleave', this.onLeave);
     this.canvas.addEventListener('click', this.onClick);
+
+    this.onKeyDown = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+      if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.code === this.keybinds.cancelPlacement) {
+        e.preventDefault();
+        this.selectedDeckUnitId = null;
+        this.selectedTowerId = null;
+        this.callbacks.onDeckSelection?.(null);
+        this.callbacks.onUpdateUI();
+        return;
+      }
+      const slotIdx = (this.keybinds.slots || []).indexOf(e.code);
+      const unit = slotIdx >= 0 ? this.sim.loadoutUnits[slotIdx] : null;
+      if (unit) {
+        e.preventDefault();
+        this.selectedDeckUnitId = unit.id;
+        this.selectedTowerId = null;
+        this.callbacks.onDeckSelection?.(unit.id);
+        this.callbacks.onUpdateUI();
+      }
+    };
+    window.addEventListener('keydown', this.onKeyDown);
   }
 
   start() {
@@ -99,5 +123,6 @@ export class GameController {
     this.canvas.removeEventListener('pointermove', this.onMove);
     this.canvas.removeEventListener('pointerleave', this.onLeave);
     this.canvas.removeEventListener('click', this.onClick);
+    window.removeEventListener('keydown', this.onKeyDown);
   }
 }

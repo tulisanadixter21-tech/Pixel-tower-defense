@@ -70,10 +70,12 @@ export function renderBattlePage(container, ctx, params = {}) {
       </aside>
     </div>
 
-    <div class="panel" style="padding:0.65rem;">
+    <div class="panel battle-deck-panel">
+      <div class="battle-deck-heading"><span class="panel-title">Squad Deployment</span><button type="button" id="btl-cancel-place" class="btn btn-secondary btn-sm">Cancel Placement <kbd>${formatKeyCode(ctx.state.keybinds.cancelPlacement)}</kbd></button></div>
       <div class="battle-deck" id="btl-deck">
         ${loadoutUnits.map((u, idx) => `
-          <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}">
+          <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
+            <span class="deck-key-hint">${formatKeyCode(ctx.state.keybinds.slots[idx] || `Digit${idx + 1}`)}</span>
             <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="36" height="36"></canvas>
             <strong style="font-size:0.75rem;">${u.displayName}</strong>
             <span class="mono" style="color:var(--accent-gold);">${u.cost}¥</span>
@@ -131,6 +133,14 @@ export function renderBattlePage(container, ctx, params = {}) {
   };
 
   activeController = new GameController(canvas, stage, difficulty, loadoutUnits, {
+    keybinds: ctx.state.keybinds,
+    onDeckSelection: (unitId) => {
+      container.querySelectorAll('.deck-unit-btn').forEach(b => {
+        const selected = b.dataset.unit === unitId;
+        b.classList.toggle('is-selected', selected);
+        b.setAttribute('aria-pressed', String(selected));
+      });
+    },
     onUpdateUI: updateBattleUI,
     onToast: toast,
     onBattleEnd: (status) => {
@@ -143,9 +153,17 @@ export function renderBattlePage(container, ctx, params = {}) {
     btn.addEventListener('click', () => {
       if (!activeController) return;
       activeController.selectedDeckUnitId = btn.dataset.unit;
-      container.querySelectorAll('.deck-unit-btn').forEach(b => b.classList.remove('is-selected'));
-      btn.classList.add('is-selected');
+      activeController.selectedTowerId = null;
+      activeController.callbacks.onDeckSelection(btn.dataset.unit);
     });
+  });
+
+  container.querySelector('#btl-cancel-place')?.addEventListener('click', () => {
+    if (!activeController) return;
+    activeController.selectedDeckUnitId = null;
+    activeController.selectedTowerId = null;
+    activeController.callbacks.onDeckSelection(null);
+    updateBattleUI();
   });
 
   container.querySelector('#btl-next-wave')?.addEventListener('click', () => {
@@ -191,6 +209,14 @@ export function renderBattlePage(container, ctx, params = {}) {
 
   activeController.start();
   updateBattleUI();
+}
+
+function formatKeyCode(code) {
+  if (!code) return '—';
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+  if (code.startsWith('Key')) return code.slice(3);
+  return code;
 }
 
 function renderTowerInspector(el, controller, refreshFn, toast) {

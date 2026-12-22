@@ -28,6 +28,7 @@ export function createDefaultSave() {
       { name: 'Farm Team', slots: ['nami', 'ichigo', 'nobara', null, null, null] }
     ],
     activeLoadoutIndex: 0,
+    keybinds: { slots: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'], cancelPlacement: 'Escape' },
     completedStages: {}, // stageId -> { clears: number, bestDifficulty: string }
     pity: {
       legendary: 0,
@@ -56,6 +57,12 @@ export const saveManager = {
         ownedUnits: parsed.ownedUnits || base.ownedUnits,
         inventory: parsed.inventory || base.inventory,
         loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length ? parsed.loadouts : base.loadouts,
+        keybinds: {
+          slots: Array.isArray(parsed.keybinds?.slots)
+            ? [...base.keybinds.slots.map((code, i) => parsed.keybinds.slots[i] || code)]
+            : base.keybinds.slots,
+          cancelPlacement: parsed.keybinds?.cancelPlacement || base.keybinds.cancelPlacement
+        },
         completedStages: parsed.completedStages || {},
         pity: { ...base.pity, ...(parsed.pity || {}) },
         summonHistory: Array.isArray(parsed.summonHistory) ? parsed.summonHistory : [],

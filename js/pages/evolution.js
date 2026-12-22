@@ -19,6 +19,18 @@ export function renderEvolutionPage(container, ctx, params = {}) {
   const currentUnit = unitSystem.getEffectiveUnit(state, selectedUnitId);
   const availableEvos = evolutionSystem.getAvailableEvolutions(state, selectedUnitId);
   const allPaths = evolutionSystem.getAllPathsForUnit(selectedUnitId);
+  const treeForms = new Map(allPaths.map(form => [form.formId, form]));
+  const getDepth = (form, seen = new Set()) => {
+    if (!form.fromForm || !treeForms.has(form.fromForm) || seen.has(form.formId)) return 1;
+    seen.add(form.formId);
+    return getDepth(treeForms.get(form.fromForm), seen) + 1;
+  };
+  const treeLevels = [
+    [{ formId: null, name: currentUnit.name, title: currentUnit.title, newRarity: currentUnit.baseRarity }],
+    ...Array.from({ length: Math.max(0, ...allPaths.map(form => getDepth(form))) }, (_, idx) =>
+      allPaths.filter(form => getDepth(form) === idx + 1)
+    ).filter(level => level.length)
+  ];
 
   container.innerHTML = `
     <div class="page-header">
@@ -151,11 +163,29 @@ export function renderEvolutionPage(container, ctx, params = {}) {
           `;
         }).join('')}
 
-        <div>
-          <div class="panel-title">Full Evolution Lineage (${ANIMES[currentUnit.anime].name})</div>
-          <div class="flex-row">
-            <span class="badge rarity-${currentUnit.baseRarity}">Base: ${currentUnit.name}</span>
-            ${allPaths.map(p => `<span class="muted">&rarr;</span><span class="badge rarity-${p.newRarity}">${p.name} (${p.newRarity})</span>`).join('')}
+        <div class="evo-tree-wrap">
+          <div class="panel-title">Character Evolution Tree <span class="muted">${ANIMES[currentUnit.anime].name}</span></div>
+          <div class="evo-tree" style="--tree-levels:${treeLevels.length};">
+            ${treeLevels.map((forms, levelIdx) => `
+              <div class="evo-tree-level">
+                <div class="evo-tree-level-label">${levelIdx === 0 ? 'BASE' : `AWAKENING ${levelIdx}`}</div>
+                <div class="evo-tree-options">
+                  ${forms.map(form => {
+                    const formId = form.formId || null;
+                    const ownedForm = currentUnit.evoFormId === formId;
+                    return `
+                      <article class="evo-tree-node ${ownedForm ? 'is-current' : ''}" style="--node-rarity:var(--rarity-${form.newRarity});">
+                        <canvas class="pixel-canvas js-evo-tree-sprite" data-unit="${selectedUnitId}" data-form="${formId || ''}" width="64" height="64"></canvas>
+                        <strong>${form.name}</strong>
+                        ${form.title ? `<span class="muted">${form.title}</span>` : ''}
+                        <span class="badge rarity-${form.newRarity}">${form.newRarity}</span>
+                        ${ownedForm ? '<span class="evo-tree-current">CURRENT</span>' : ''}
+                      </article>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `).join('<div class="evo-tree-arrow" aria-hidden="true">›</div>')}
           </div>
         </div>
       </section>
@@ -171,6 +201,16 @@ export function renderEvolutionPage(container, ctx, params = {}) {
   if (curCanvas) paintUnitCanvas(curCanvas, currentUnit.appearance, 'ability', 0);
 
   container.querySelectorAll('.js-evo-preview').forEach(c => {
+    const uid = c.dataset.unit;
+    const fid = c.dataset.form || null;
+    const preview = unitSystem.getEffectiveUnit({
+      ...state,
+      ownedUnits: { [uid]: { id: uid, level: currentUnit.level, evoForm: fid } }
+    }, uid);
+    if (preview) paintUnitCanvas(c, preview.appearance, fid ? 'ability' : 'idle', 0);
+  });
+
+  container.querySelectorAll('.js-evo-tree-sprite').forEach(c => {
     const uid = c.dataset.unit;
     const fid = c.dataset.form || null;
     const preview = unitSystem.getEffectiveUnit({

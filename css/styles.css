@@ -611,3 +611,53 @@
   .flex-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 }
+/* Evolution sprite tree */
+.evo-tree-wrap {
+  margin-top: 0.25rem;
+  padding: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border-bright);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #101a2a, #0b1220 70%);
+}
+.evo-tree-wrap > .panel-title .muted { margin-left: 0.4rem; font-size: 0.78rem; }
+.evo-tree {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.65rem;
+}
+.evo-tree-level { flex: 1 0 150px; min-width: 150px; }
+.evo-tree-level-label {
+  margin-bottom: 0.55rem;
+  color: var(--text-muted);
+  font: 700 0.68rem/1.2 var(--font-mono, monospace);
+  letter-spacing: 0.08em;
+}
+.evo-tree-options { display: flex; flex-direction: column; gap: 0.6rem; }
+.evo-tree-node {
+  position: relative;
+  display: flex;
+  min-height: 126px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--node-rarity) 65%, var(--border-bright));
+  border-radius: 10px;
+  background: rgb(18 28 44 / 88%);
+  text-align: center;
+}
+.evo-tree-node.is-current { box-shadow: 0 0 0 2px var(--node-rarity), 0 0 18px color-mix(in srgb, var(--node-rarity) 32%, transparent); }
+.evo-tree-node > canvas { width: 52px; height: 52px; image-rendering: pixelated; }
+.evo-tree-node > strong { font-size: 0.78rem; line-height: 1.2; }
+.evo-tree-node > .muted { font-size: 0.68rem; }
+.evo-tree-node .badge { font-size: 0.62rem; }
+.evo-tree-current { color: var(--node-rarity); font: 700 0.58rem/1 var(--font-mono, monospace); letter-spacing: 0.08em; }
+.evo-tree-arrow { display: grid; flex: 0 0 14px; align-self: center; place-items: center; color: var(--accent-gold); font-size: 1.7rem; }
+@media (max-width: 600px) {
+  .evo-tree-wrap { padding: 0.75rem; }
+  .evo-tree-level { flex-basis: 132px; min-width: 132px; }
+}

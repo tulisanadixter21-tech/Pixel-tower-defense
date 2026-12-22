@@ -18,15 +18,46 @@ function getEvolutionPath(unitId, formId) {
   return path;
 }
 
-function makeEvolutionPassive(form) {
+const EVOLUTION_SIGNATURES = {
+  ichigo: ['extraStrike', 'Getsuga Afterimage'], rukia: ['controlBurst', 'Absolute Zero Pulse'], uryu: ['extraStrike', 'Spirit Arrow Volley'],
+  byakuya: ['areaBurst', 'Senbonzakura Tempest'], aizen: ['controlBurst', 'Hogyoku Gravity'], sakura: ['supportPulse', 'Hundred Heal Rally'],
+  kakashi: ['chainPulse', 'Kamui Shuriken'], naruto: ['areaBurst', 'Kurama Burst'], sasuke: ['chainPulse', 'Indra Lightning'],
+  madara: ['areaBurst', 'Limbo Meteor'], nobara: ['dotBurst', 'Resonance Detonation'], yuji: ['extraStrike', 'Black Flash Rush'],
+  megumi: ['areaBurst', 'Shadow Ambush'], gojo: ['controlBurst', 'Limitless Collapse'], sukuna: ['extraStrike', 'Cleave Sequence'],
+  nami: ['chainPulse', 'Zeus Storm'], zoro: ['extraStrike', 'Three Sword Crosscut'], luffy: ['areaBurst', 'Conqueror Shockwave'],
+  law: ['dotBurst', 'ROOM Puncture'], kaido: ['areaBurst', 'Dragon Flame Wave'], shinobu: ['dotBurst', 'Wisteria Detonation'],
+  zenitsu: ['chainPulse', 'Thunderclap Chain'], tanjiro: ['extraStrike', 'Sun Breathing Flurry'],
+  rengoku: ['areaBurst', 'Purgatory Flame'], yoriichi: ['extraStrike', 'Sun Halo Flurry']
+};
+
+function makeEvolutionPassive(base, form) {
   const rarityOrder = RARITIES[form.newRarity]?.order || 1;
-  const damageBonus = 0.04 + rarityOrder * 0.02;
-  const percent = Math.round(damageBonus * 100);
+  let [type, signature] = EVOLUTION_SIGNATURES[base.id] || ['extraStrike', 'Awakening Strike'];
+  if (base.id === 'nami' && /Economy/i.test(form.branchLabel || '')) [type, signature] = ['economyBurst', 'Mirage Jackpot'];
+  const every = Math.max(2, 8 - rarityOrder);
+  const count = Math.max(1, 1 + Math.floor((rarityOrder - 2) / 2));
+  const mult = 0.38 + rarityOrder * 0.07;
+  const radius = 44 + rarityOrder * 8;
+  const effect = { type, every, count, mult, radius, rarityOrder };
+  if (type === 'supportPulse') {
+    effect.dmgBonus = 0.012 * rarityOrder;
+    effect.spdBonus = 0.006 * rarityOrder;
+  }
+  if (type === 'economyBurst') effect.coins = 20 * rarityOrder;
+  const details = {
+    extraStrike: `Every ${every} attacks, fires ${count} extra ${signature} hit(s) at ${Math.round(mult * 100)}% power each.`,
+    chainPulse: `Every ${every} attacks, ${signature} chains to ${count + rarityOrder} extra enemies at ${Math.round(mult * 100)}% power.`,
+    areaBurst: `Every ${every} attacks, ${signature} blasts a ${radius}px area for ${Math.round(mult * 100)}% power.`,
+    controlBurst: `Every ${every} attacks, ${signature} pulses in a ${radius}px area, dealing ${Math.round(mult * 100)}% power and slowing enemies.`,
+    dotBurst: `Every ${every} attacks, ${signature} detonates nearby status effects in a ${radius}px area.`,
+    supportPulse: `Each awakening strengthens nearby allies by +${Math.round(effect.dmgBonus * 100)}% damage and +${Math.round(effect.spdBonus * 100)}% attack speed.`,
+    economyBurst: `Every ${every} attacks, ${signature} strikes nearby enemies and earns ${effect.coins} Yen.`
+  };
   return {
     id: `evo_${form.formId}`,
-    name: `${form.name} Resolve`,
-    desc: `Adds +${percent}% attack damage. This awakening bonus stacks with previous passives.`,
-    effects: [{ type: 'damageBonus', value: damageBonus }]
+    name: `${form.name}: ${signature}`,
+    desc: `${details[type]} Its proc rate and power scale with ${form.newRarity} rarity. Awakening passives stack.`,
+    effects: [effect]
   };
 }
 
@@ -92,12 +123,12 @@ export const unitSystem = {
       evoFormId
     };
     const rarityAbilityScale = evo ? 1 + Math.max(0, rarityCfg.order - 1) * 0.08 : 1;
-    const ability = evo?.newAbility
-      ? { ...base.ability, ...evo.newAbility, mult: (evo.newAbility.mult || base.ability.mult || 1) * rarityAbilityScale }
+    const ability = evo
+      ? { ...base.ability, ...(evo.newAbility || {}), mult: (evo.newAbility?.mult ?? base.ability.mult ?? 1) * rarityAbilityScale }
       : base.ability;
     const passives = [
       ...(base.passive ? [base.passive] : []),
-      ...evolutionPath.map(form => form.newPassive || makeEvolutionPassive(form))
+      ...evolutionPath.map(form => form.newPassive || makeEvolutionPassive(base, form))
     ];
     const statusEffects = combineStatusEffects([
       base.statusEffect,
@@ -119,6 +150,14 @@ export const unitSystem = {
       rarity,
       rarityColor: rarityCfg.color,
       maxPlaced: rarityCfg.maxPlaced,
+      maxTowerTier: rarityCfg.maxTowerTier || 5,
+      maxUpgradeAttack: {
+        name: evo ? `${evo.name} Finisher` : `${base.name} Final Art`,
+        interval: Math.max(2, 8 - Math.floor(rarityCfg.order / 2)),
+        count: Math.max(1, rarityCfg.order - 1),
+        power: 0.55 + rarityCfg.order * 0.1,
+        rarityOrder: rarityCfg.order
+      },
       damage,
       attackSpeed,
       range,

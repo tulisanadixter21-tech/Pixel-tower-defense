@@ -252,11 +252,17 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
   const upgCost = sim.getUpgradeCost(tower);
   const sellRefund = Math.round(tower.investedCash * 0.7);
   const cdReady = tower.abilityCooldown <= 0;
+  const maxTowerTier = tower.unit.maxTowerTier || 5;
+  const attackUnlocks = [
+    { tier: 3, name: 'Awakening Strike' },
+    { tier: 5, name: 'Ascended Burst' },
+    { tier: 7, name: 'Transcendent Chain' }
+  ].filter(attack => attack.tier <= tower.tier && attack.tier <= maxTowerTier);
 
   el.innerHTML = `
     <div class="flex-between" style="margin-bottom:0.5rem;">
       <strong style="color:${tower.unit.rarityColor};">${tower.unit.displayName}</strong>
-      <span class="badge rarity-${tower.unit.rarity}">Tier ${tower.tier}/5</span>
+      <span class="badge rarity-${tower.unit.rarity}">Tier ${tower.tier}/${maxTowerTier}</span>
     </div>
 
     <div class="stat-table" style="margin-bottom:0.6rem; font-size:0.78rem;">
@@ -265,11 +271,13 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
       <div class="stat-cell"><span>RNG</span><strong>${tower.range}</strong></div>
       <div class="stat-cell"><span>Total DMG</span><strong>${tower.totalDamage}</strong></div>
     </div>
+    <p class="muted" style="font-size:0.7rem; margin-bottom:0.25rem;"><strong style="color:var(--accent-gold);">Attack unlocks:</strong> ${attackUnlocks.map(attack => `T${attack.tier} ${attack.name}`).join(' · ') || 'Tier 3 Awakening Strike'}</p>
+    <p class="muted" style="font-size:0.7rem; margin-bottom:0.5rem;"><strong style="color:var(--accent-gold);">Max-tier attack:</strong> ${tower.unit.maxUpgradeAttack?.name || 'Finisher'} · unlocks at Tier ${maxTowerTier}</p>
     ${(tower.unit.passives || (tower.unit.passive ? [tower.unit.passive] : [])).map(passive => `<p class="muted" style="font-size:0.72rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-cyan);">${passive.name}:</strong> ${passive.desc}</p>`).join('')}
 
     <div style="display:flex; flex-direction:column; gap:0.45rem;">
       <button type="button" id="ins-upg" class="btn btn-gold btn-sm" ${!upgCost || sim.cash < upgCost ? 'disabled' : ''}>
-        ${upgCost ? `Upgrade Tier ${tower.tier + 1} (${upgCost}¥)` : 'Max Tier Reached'}
+        ${upgCost ? `Upgrade Tier ${tower.tier + 1} (${upgCost}¥)` : `Max Tier · ${tower.unit.maxUpgradeAttack?.name || 'Attack Unlocked'}`}
       </button>
       <button type="button" id="ins-target" class="btn btn-secondary btn-sm">
         Targeting: ${tower.targeting}

@@ -81,7 +81,7 @@ export class BattleSimulation {
   }
 
   getUpgradeCost(tower) {
-    if (tower.tier >= 5) return null;
+    if (tower.tier >= (tower.unit.maxTowerTier || 5)) return null;
     return Math.round(tower.unit.cost * (0.65 + tower.tier * 0.45));
   }
 
@@ -306,8 +306,11 @@ export class BattleSimulation {
       let spdBuff = 1;
       for (const ally of this.towers) {
         if (ally.unit.buffAura && Math.hypot(ally.x - t.x, ally.y - t.y) <= ally.range) {
-          dmgBuff = Math.max(dmgBuff, 1 + ally.unit.buffAura.dmgBonus + (ally.tier - 1) * 0.03);
-          spdBuff = Math.max(spdBuff, 1 + ally.unit.buffAura.spdBonus);
+          const awakeningAura = (ally.unit.passives || []).flatMap(passive => passive.effects || [])
+            .filter(effect => effect.type === 'supportPulse')
+            .reduce((total, effect) => ({ dmg: total.dmg + effect.dmgBonus, spd: total.spd + effect.spdBonus }), { dmg: 0, spd: 0 });
+          dmgBuff = Math.max(dmgBuff, 1 + ally.unit.buffAura.dmgBonus + (ally.tier - 1) * 0.03 + awakeningAura.dmg);
+          spdBuff = Math.max(spdBuff, 1 + ally.unit.buffAura.spdBonus + awakeningAura.spd);
         }
       }
 
@@ -592,17 +595,102 @@ export class BattleSimulation {
       this.dealDamage(tower, primary, baseDmg, isTrue);
       this.effects.push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: primary.x, y2: primary.y, width: 3, color, ttl: 0.14, maxTtl: 0.14 });
     }
+
+    this.triggerEvolutionPassives(tower, primary, inRange, baseDmg, isTrue, color);
+    this.triggerTierAttacks(tower, primary, baseDmg, isTrue, color);
+    this.triggerMaxTierAttack(tower, primary, baseDmg, isTrue, color);
+  }
+
+  triggerEvolutionPassives(tower, primary, inRange, baseDmg, isTrue, color) {
+    const effects = (tower.unit.passives || []).flatMap(passive => passive.effects || []);
+    for (const effect of effects) {
+      if (!effect.every || tower.attackCount % effect.every !== 0 || effect.type === 'supportPulse') continue;
+      const power = Math.round(baseDmg * effect.mult);
+      if (effect.type === 'extraStrike') {
+        for (let i = 0; i < effect.count; i++) this.dealDamage(tower, primary, power, isTrue, true);
+        this.effects.push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: primary.x, y2: primary.y, width: 4 + effect.count, color, ttl: 0.24, maxTtl: 0.24 });
+      } else if (effect.type === 'chainPulse') {
+        const targets = this.enemies.filter(enemy => enemy !== primary && Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= effect.radius)
+          .sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y))
+          .slice(0, effect.count + effect.rarityOrder);
+        for (const enemy of targets) this.dealDamage(tower, enemy, power, isTrue, true);
+        if (targets.length) this.effects.push({ kind: 'chain', points: [{ x: primary.x, y: primary.y }, ...targets.map(enemy => ({ x: enemy.x, y: enemy.y }))], color, ttl: 0.28, maxTtl: 0.28 });
+      } else if (['areaBurst', 'controlBurst', 'dotBurst', 'economyBurst'].includes(effect.type)) {
+        let targets = this.enemies.filter(enemy => Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= effect.radius);
+        if (effect.type === 'dotBurst') {
+          const afflicted = targets.filter(enemy => enemy.burnTimer > 0 || enemy.bleedTimer > 0 || enemy.poisonTimer > 0);
+          if (afflicted.length) targets = afflicted;
+        }
+        for (const enemy of targets) {
+          const storedDotPower = effect.type === 'dotBurst'
+            ? Math.round((enemy.burnDps * enemy.burnTimer + enemy.bleedDps * enemy.bleedTimer + enemy.poisonDps * enemy.poisonTimer) * 0.7)
+            : 0;
+          this.dealDamage(tower, enemy, power + storedDotPower, isTrue, true);
+          if (effect.type === 'controlBurst') {
+            enemy.slowTimer = Math.max(enemy.slowTimer, 0.8 + effect.rarityOrder * 0.2);
+            enemy.slowAmount = Math.max(enemy.slowAmount, Math.min(0.65, 0.2 + effect.rarityOrder * 0.055));
+          }
+        }
+        if (effect.type === 'economyBurst') this.cash += effect.coins;
+        this.effects.push({ kind: 'ring', x: primary.x, y: primary.y, radius: effect.radius, color, ttl: 0.35, maxTtl: 0.35 });
+      }
+    }
+  }
+
+  triggerMaxTierAttack(tower, primary, baseDmg, isTrue, color) {
+    const maxTier = tower.unit.maxTowerTier || 5;
+    if (tower.tier < maxTier) return;
+    const finisher = tower.unit.maxUpgradeAttack;
+    if (!finisher || tower.attackCount % finisher.interval !== 0) return;
+    const power = Math.round(baseDmg * finisher.power);
+    const order = finisher.rarityOrder;
+    const allTargets = this.enemies.filter(enemy => enemy !== primary);
+
+    if (tower.unit.attackType === 'chain') {
+      const targets = allTargets.sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y)).slice(0, finisher.count + 1);
+      targets.forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));
+      this.effects.push({ kind: 'chain', points: [{ x: primary.x, y: primary.y }, ...targets.map(enemy => ({ x: enemy.x, y: enemy.y }))], color: '#fef08a', ttl: 0.4, maxTtl: 0.4 });
+    } else if (['splash', 'circle', 'cone'].includes(tower.unit.attackType)) {
+      const radius = 68 + order * 8;
+      this.enemies.filter(enemy => Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= radius)
+        .forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));
+      this.effects.push({ kind: 'ring', x: primary.x, y: primary.y, radius, color: '#fef08a', ttl: 0.45, maxTtl: 0.45 });
+    } else {
+      for (let i = 0; i < finisher.count; i++) this.dealDamage(tower, primary, power, isTrue, true);
+      this.effects.push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: primary.x, y2: primary.y, width: 8, color: '#fef08a', ttl: 0.42, maxTtl: 0.42 });
+    }
+  }
+
+  triggerTierAttacks(tower, primary, baseDmg, isTrue, color) {
+    const unlocked = [
+      { tier: 3, every: 8, kind: 'strike', power: 0.48 },
+      { tier: 5, every: 7, kind: 'burst', power: 0.62 },
+      { tier: 7, every: 6, kind: 'chain', power: 0.78 }
+    ];
+    for (const attack of unlocked) {
+      if (tower.tier < attack.tier || (tower.unit.maxTowerTier || 5) < attack.tier || tower.attackCount % attack.every !== 0) continue;
+      const power = Math.round(baseDmg * attack.power);
+      if (attack.kind === 'strike') {
+        this.dealDamage(tower, primary, power, isTrue, true);
+        this.effects.push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: primary.x, y2: primary.y, width: 5, color, ttl: 0.24, maxTtl: 0.24 });
+      } else if (attack.kind === 'burst') {
+        const radius = 72;
+        this.enemies.filter(enemy => Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= radius)
+          .forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));
+        this.effects.push({ kind: 'ring', x: primary.x, y: primary.y, radius, color, ttl: 0.32, maxTtl: 0.32 });
+      } else {
+        const targets = this.enemies.filter(enemy => enemy !== primary && Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= 140)
+          .sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y))
+          .slice(0, 4);
+        targets.forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));
+        if (targets.length) this.effects.push({ kind: 'chain', points: [{ x: primary.x, y: primary.y }, ...targets.map(enemy => ({ x: enemy.x, y: enemy.y }))], color, ttl: 0.34, maxTtl: 0.34 });
+      }
+    }
   }
 
   dealDamage(tower, enemy, rawDmg, isTrue = false, isAbility = false) {
     const pid = tower.unit.passive?.id;
     let modDmg = rawDmg;
-
-    const stackedDamageBonus = (tower.unit.passives || [])
-      .flatMap(passive => passive.effects || [])
-      .filter(effect => effect.type === 'damageBonus')
-      .reduce((sum, effect) => sum + (effect.value || 0), 0);
-    modDmg *= 1 + stackedDamageBonus;
 
     // Passive Damage Modifiers
     if ((pid === 'hollow_surge' || pid === 'blazing_spirit') && enemy.isBoss) modDmg *= 1.25;

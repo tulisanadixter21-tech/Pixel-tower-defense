@@ -18,22 +18,45 @@ function getEvolutionPath(unitId, formId) {
   return path;
 }
 
+// Signature techniques are based on official character profiles and in-series
+// techniques. Their gameplay translations stay intentionally readable and
+// balanced; every evolved form adds a stack of its unit's signature effect.
 const EVOLUTION_SIGNATURES = {
-  ichigo: ['extraStrike', 'Getsuga Afterimage'], rukia: ['controlBurst', 'Absolute Zero Pulse'], uryu: ['extraStrike', 'Spirit Arrow Volley'],
-  byakuya: ['areaBurst', 'Senbonzakura Tempest'], aizen: ['controlBurst', 'Hogyoku Gravity'], sakura: ['supportPulse', 'Hundred Heal Rally'],
-  kakashi: ['chainPulse', 'Kamui Shuriken'], naruto: ['areaBurst', 'Kurama Burst'], sasuke: ['chainPulse', 'Indra Lightning'],
-  madara: ['areaBurst', 'Limbo Meteor'], nobara: ['dotBurst', 'Resonance Detonation'], yuji: ['extraStrike', 'Black Flash Rush'],
-  megumi: ['areaBurst', 'Shadow Ambush'], gojo: ['controlBurst', 'Limitless Collapse'], sukuna: ['extraStrike', 'Cleave Sequence'],
-  nami: ['chainPulse', 'Zeus Storm'], zoro: ['extraStrike', 'Three Sword Crosscut'], luffy: ['areaBurst', 'Conqueror Shockwave'],
-  law: ['dotBurst', 'ROOM Puncture'], kaido: ['areaBurst', 'Dragon Flame Wave'], shinobu: ['dotBurst', 'Wisteria Detonation'],
-  zenitsu: ['chainPulse', 'Thunderclap Chain'], tanjiro: ['extraStrike', 'Sun Breathing Flurry'],
-  rengoku: ['areaBurst', 'Purgatory Flame'], yoriichi: ['extraStrike', 'Sun Halo Flurry']
+  rukia:   { type: 'controlBurst', signature: 'Sode no Shirayuki: Hakka no Togame', status: 'slow' },
+  uryu:    { type: 'chainPulse', signature: 'Licht Regen: Quincy Arrow Rain', status: 'armorBreak' },
+  ichigo:  { type: 'extraStrike', signature: 'Getsuga Tensho Afterimage', status: 'bleed' },
+  byakuya: { type: 'areaBurst', signature: 'Senbonzakura Petal Storm', status: 'bleed' },
+  aizen:   { type: 'controlBurst', signature: 'Kyoka Suigetsu: Complete Hypnosis', status: 'slow' },
+  sakura:  { type: 'supportPulse', signature: 'Creation Rebirth Rally', status: 'none' },
+  kakashi: { type: 'chainPulse', signature: 'Kamui Raikiri Warp', status: 'armorBreak' },
+  naruto:  { type: 'areaBurst', signature: 'Shadow Clone Rasengan Assault', status: 'burn' },
+  sasuke:  { type: 'chainPulse', signature: 'Amaterasu and Kagutsuchi', status: 'burn' },
+  madara:  { type: 'areaBurst', signature: 'Limbo: Border Jail', status: 'slow' },
+  nobara:  { type: 'dotBurst', signature: 'Straw Doll Resonance', status: 'bleed' },
+  yuji:    { type: 'extraStrike', signature: 'Divergent Fist: Black Flash', status: 'bleed' },
+  megumi:  { type: 'areaBurst', signature: 'Ten Shadows: Chimera Shadow Garden', status: 'slow' },
+  gojo:    { type: 'controlBurst', signature: 'Unlimited Void', status: 'slow' },
+  sukuna:  { type: 'extraStrike', signature: 'Cleave and Dismantle', status: 'bleed' },
+  nami:    { type: 'chainPulse', signature: 'Sorcery Clima-Tact: Zeus Thunderbolt', status: 'burn' },
+  zoro:    { type: 'extraStrike', signature: 'Three Sword Style: Asura', status: 'bleed' },
+  luffy:   { type: 'areaBurst', signature: 'Gear 5: Bajrang Impact', status: 'none' },
+  law:     { type: 'dotBurst', signature: 'ROOM: Gamma Knife', status: 'armorBreak' },
+  kaido:   { type: 'areaBurst', signature: 'Azure Dragon: Boro Breath', status: 'burn' },
+  shinobu: { type: 'dotBurst', signature: 'Insect Breathing: Wisteria Poison', status: 'poison' },
+  zenitsu: { type: 'chainPulse', signature: 'Thunder Breathing: Godspeed', status: 'slow' },
+  tanjiro: { type: 'extraStrike', signature: 'Hinokami Kagura: Sun Halo', status: 'burn' },
+  rengoku: { type: 'areaBurst', signature: 'Flame Breathing: Rengoku', status: 'burn' },
+  yoriichi: { type: 'extraStrike', signature: 'Sun Breathing: Thirteenth Form', status: 'burn' }
 };
 
 function makeEvolutionPassive(base, form) {
   const rarityOrder = RARITIES[form.newRarity]?.order || 1;
-  let [type, signature] = EVOLUTION_SIGNATURES[base.id] || ['extraStrike', 'Awakening Strike'];
-  if (base.id === 'nami' && /Economy/i.test(form.branchLabel || '')) [type, signature] = ['economyBurst', 'Mirage Jackpot'];
+  const signatureData = EVOLUTION_SIGNATURES[base.id] || { type: 'extraStrike', signature: 'Awakening Strike', status: 'none' };
+  let { type, signature } = signatureData;
+  if (base.id === 'nami' && /Economy/i.test(form.branchLabel || '')) {
+    type = 'economyBurst';
+    signature = 'Clima-Tact Treasure Forecast';
+  }
   const every = Math.max(2, 8 - rarityOrder);
   const count = Math.max(1, 1 + Math.floor((rarityOrder - 2) / 2));
   const mult = 0.38 + rarityOrder * 0.07;
@@ -63,8 +86,8 @@ function makeEvolutionPassive(base, form) {
 
 function makeEvolutionStatusEffect(base, form) {
   const rarityOrder = RARITIES[form.newRarity]?.order || 1;
-  const damageType = base.damageType;
-  const type = damageType === 'Cursed' ? 'poison' : damageType === 'Physical' || damageType === 'Spiritual' ? 'bleed' : 'burn';
+  const type = EVOLUTION_SIGNATURES[base.id]?.status || 'none';
+  if (type === 'none') return null;
   return {
     type,
     value: 0.04 + rarityOrder * 0.02,

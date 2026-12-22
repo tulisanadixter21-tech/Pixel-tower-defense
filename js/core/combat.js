@@ -225,7 +225,26 @@ export class BattleSimulation {
         this.effects.push({ kind: 'ring', x: target.x, y: target.y, radius: 75, color: t.unit.appearance.accent, ttl: 0.45, maxTtl: 0.45 });
       }
     }
+    const signatureTarget = this.pickTarget(t, inRange) || { x: t.x + t.range * 0.55, y: t.y };
+    this.pushSignatureVfx(t, signatureTarget, true);
     return true;
+  }
+
+  pushSignatureVfx(tower, target, isAbility = false) {
+    const ttl = isAbility ? 0.42 : 0.24;
+    this.effects.push({
+      kind: 'signature',
+      unitId: tower.unit.id,
+      x: tower.x,
+      y: tower.y,
+      targetX: target.x,
+      targetY: target.y,
+      range: tower.range,
+      color: tower.unit.appearance.accent || tower.unit.rarityColor || '#38bdf8',
+      ability: isAbility,
+      ttl,
+      maxTtl: ttl
+    });
   }
 
   update(rawDt) {
@@ -617,6 +636,7 @@ export class BattleSimulation {
     this.triggerEvolutionPassives(tower, primary, inRange, baseDmg, isTrue, color);
     this.triggerTierAttacks(tower, primary, baseDmg, isTrue, color);
     this.triggerMaxTierAttack(tower, primary, baseDmg, isTrue, color);
+    this.pushSignatureVfx(tower, primary);
   }
 
   triggerEvolutionPassives(tower, primary, inRange, baseDmg, isTrue, color) {

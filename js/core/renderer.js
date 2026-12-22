@@ -3,6 +3,14 @@ import { MAP_THEMES } from '../data/stages.js';
 import { RARITIES } from '../data/rarities.js';
 import { getUnitSpriteCanvas, getEnemySpriteCanvas } from './spriteEngine.js';
 
+const UNIT_VFX = {
+  rukia: 'frost', uryu: 'arrows', ichigo: 'crescent', byakuya: 'petals', aizen: 'gravity',
+  sakura: 'impact', kakashi: 'lightning', naruto: 'spiral', sasuke: 'blackFlame', madara: 'meteor',
+  nobara: 'nails', yuji: 'blackFlash', megumi: 'shadow', gojo: 'void', sukuna: 'cleave',
+  nami: 'thundercloud', zoro: 'tripleSlash', luffy: 'fist', law: 'room', kaido: 'dragon',
+  shinobu: 'butterfly', zenitsu: 'thunder', tanjiro: 'sunFlame', rengoku: 'flame', yoriichi: 'sun'
+};
+
 export class BattleRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -384,9 +392,196 @@ export class BattleRenderer {
         ctx.beginPath();
         ctx.arc(fx.x, fx.y, 24, fx.angle - 0.8, fx.angle + 0.8);
         ctx.stroke();
+      } else if (fx.kind === 'signature') {
+        this.drawSignatureVfx(ctx, fx, alpha);
       }
       ctx.restore();
     }
+  }
+
+  drawSignatureVfx(ctx, fx, alpha) {
+    const style = UNIT_VFX[fx.unitId];
+    if (!style) return;
+    const x = fx.targetX;
+    const y = fx.targetY;
+    const angle = Math.atan2(y - fx.y, x - fx.x);
+    const size = fx.ability ? 1.45 : 1;
+    const r = 16 * size;
+    const color = fx.color || '#38bdf8';
+    const pale = '#fff7ed';
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha *= alpha;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = fx.ability ? 3 : 2;
+
+    const ray = (a, inner, outer) => {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+      ctx.stroke();
+    };
+    const ring = (radius, start = 0, end = Math.PI * 2) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, start, end);
+      ctx.stroke();
+    };
+    const diamond = (px, py, radius) => {
+      ctx.beginPath();
+      ctx.moveTo(px, py - radius);
+      ctx.lineTo(px + radius * 0.65, py);
+      ctx.lineTo(px, py + radius);
+      ctx.lineTo(px - radius * 0.65, py);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    if (style === 'crescent' || style === 'tripleSlash' || style === 'sunFlame' || style === 'flame') {
+      const count = style === 'tripleSlash' ? 3 : style === 'sunFlame' ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const offset = (i - (count - 1) / 2) * 0.32;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + i * 3, -1.05 + offset, 1.05 + offset);
+        ctx.stroke();
+      }
+      if (style === 'flame' || style === 'sunFlame') {
+        for (let i = 0; i < 5; i++) ray(-0.9 + i * 0.45, r * 0.6, r + 10 + (i % 2) * 5);
+      }
+    } else if (style === 'frost' || style === 'sun') {
+      ring(r * 0.65);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        ray(a, r * 0.72, r + (style === 'sun' ? 13 : 8));
+        if (style === 'frost') {
+          ray(a + 0.36, r * 0.95, r * 1.18);
+          ray(a - 0.36, r * 0.95, r * 1.18);
+        }
+      }
+      ctx.fillStyle = pale;
+      diamond(0, 0, 4 * size);
+    } else if (style === 'petals' || style === 'butterfly') {
+      for (let i = 0; i < (style === 'petals' ? 8 : 4); i++) {
+        const a = i * Math.PI * 2 / (style === 'petals' ? 8 : 4);
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r * 0.68;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, style === 'butterfly' ? 4 : 3, style === 'butterfly' ? 8 : 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ring(r * 0.48);
+      if (style === 'butterfly') {
+        ctx.fillStyle = pale;
+        diamond(0, 0, 4);
+      }
+    } else if (style === 'arrows' || style === 'nails') {
+      const amount = style === 'arrows' ? 3 : 4;
+      for (let i = 0; i < amount; i++) {
+        const offset = (i - (amount - 1) / 2) * 7;
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.35, offset - 4);
+        ctx.lineTo(r * 0.75, offset);
+        ctx.lineTo(r * 0.25, offset - 4);
+        ctx.moveTo(r * 0.75, offset);
+        ctx.lineTo(r * 0.25, offset + 4);
+        ctx.stroke();
+      }
+      if (style === 'nails') {
+        ring(r * 0.45);
+        ctx.fillStyle = '#fef08a';
+        diamond(0, 0, 4);
+      }
+    } else if (style === 'lightning' || style === 'thunder' || style === 'blackFlash' || style === 'thundercloud') {
+      if (style === 'thundercloud') {
+        ring(r * 0.48, Math.PI, Math.PI * 2);
+        ctx.beginPath();
+        ctx.moveTo(-r, 0); ctx.lineTo(-r * 0.5, -r * 0.2); ctx.lineTo(0, 0); ctx.lineTo(r * 0.4, -r * 0.2); ctx.lineTo(r, 0);
+        ctx.stroke();
+      }
+      const bolts = style === 'thundercloud' ? 1 : style === 'blackFlash' ? 3 : 2;
+      for (let i = 0; i < bolts; i++) {
+        const offset = (i - (bolts - 1) / 2) * 8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.15, offset - 7);
+        ctx.lineTo(-r * 0.35, offset - 2);
+        ctx.lineTo(-r * 0.6, offset + 4);
+        ctx.lineTo(r * 0.85, offset - 6);
+        ctx.stroke();
+      }
+      if (style === 'blackFlash') {
+        ctx.strokeStyle = pale;
+        ring(5);
+      }
+    } else if (style === 'gravity' || style === 'room' || style === 'void') {
+      ring(r);
+      ring(r * 0.62, -0.75, Math.PI * 1.15);
+      ring(r * 0.32, Math.PI * 0.1, Math.PI * 1.35);
+      if (style === 'room') {
+        ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+        for (let i = -1; i <= 1; i++) ray(i * Math.PI / 2 + 0.4, r * 0.9, r * 1.1);
+      } else if (style === 'void') {
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath(); ctx.arc(0, 0, 5 * size, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pale; ring(4 * size);
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, 5 * size, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pale; ring(3 * size);
+      }
+    } else if (style === 'impact' || style === 'fist') {
+      for (let i = 0; i < 8; i++) ray(i * Math.PI / 4, r * 0.38, r + (i % 2) * 5);
+      if (style === 'fist') {
+        ctx.lineWidth = 5;
+        ctx.strokeRect(-r * 0.48, -r * 0.42, r * 0.95, r * 0.84);
+      } else {
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-r * 0.62, -r * 0.62, r * 1.24, r * 1.24);
+      }
+    } else if (style === 'spiral') {
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (0.28 + i * 0.22), i * 1.6, i * 1.6 + Math.PI * 1.25);
+        ctx.stroke();
+      }
+      ctx.fillStyle = pale;
+      ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    } else if (style === 'blackFlame' || style === 'dragon') {
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.3, 0);
+      ctx.bezierCurveTo(-r * 0.5, -r, r * 0.2, r, r * 1.2, -r * 0.15);
+      ctx.stroke();
+      for (let i = 0; i < 5; i++) ray(-1.05 + i * 0.48, r * 0.42, r + 7 + (i % 2) * 4);
+      if (style === 'dragon') {
+        ctx.fillStyle = '#fef08a';
+        diamond(r * 0.92, -r * 0.12, 5);
+      }
+    } else if (style === 'meteor') {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.9, -r * 1.4); ctx.lineTo(-r * 0.28, -r * 0.48);
+      ctx.lineTo(r * 0.32, -r * 0.72); ctx.lineTo(r * 0.9, 0);
+      ctx.lineTo(r * 0.18, r * 0.5); ctx.lineTo(-r * 0.68, r * 0.18); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = pale; ring(r * 1.18);
+    } else if (style === 'shadow') {
+      for (let i = 0; i < 3; i++) {
+        const offset = (i - 1) * 8;
+        ctx.beginPath();
+        ctx.moveTo(-r, offset + 8); ctx.lineTo(-r * 0.18, offset + 2);
+        ctx.lineTo(r * 0.45, offset - 8); ctx.lineTo(r * 0.15, offset + 1);
+        ctx.lineTo(r, offset - 4); ctx.stroke();
+      }
+    } else if (style === 'cleave') {
+      ctx.beginPath(); ctx.moveTo(-r, -r); ctx.lineTo(r, r); ctx.moveTo(-r, r); ctx.lineTo(r, -r); ctx.stroke();
+      ring(r * 0.55);
+    }
+    ctx.restore();
   }
 
   drawDamageNumbers(ctx, sim) {

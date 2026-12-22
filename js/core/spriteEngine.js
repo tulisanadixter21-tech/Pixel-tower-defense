@@ -454,6 +454,111 @@ export function getEnemySpriteCanvas(enemySpec, frame = 0) {
     }
   }
 
+  // Small signature props and silhouettes distinguish every enemy in the
+  // same pixel-art language as the playable roster.
+  const id = enemySpec.id;
+  if (enemySpec.isBoss) {
+    if (id === 'boss_ulquiorra') {
+      px(ctx, 1, 8 + bob, '#cbd5e1', 6, 3); px(ctx, 25, 8 + bob, '#cbd5e1', 6, 3);
+      px(ctx, 0, 6 + bob, '#f8fafc', 8, 2); px(ctx, 24, 6 + bob, '#f8fafc', 8, 2);
+      px(ctx, 11, 11 + bob, '#0f172a', 2, 2); px(ctx, 19, 11 + bob, '#0f172a', 2, 2);
+      px(ctx, 15, 13 + bob, '#22c55e', 2, 5);
+    } else if (id === 'boss_pain') {
+      px(ctx, 8, 4 + bob, '#fb923c', 16, 3); px(ctx, 10, 8 + bob, '#c084fc', 3, 2); px(ctx, 19, 8 + bob, '#c084fc', 3, 2);
+      px(ctx, 12, 13 + bob, '#0f172a', 2, 2); px(ctx, 18, 13 + bob, '#0f172a', 2, 2);
+      px(ctx, 14, 18 + bob, '#cbd5e1', 4, 2);
+    } else if (id === 'boss_mahito') {
+      px(ctx, 8, 5 + bob, '#93c5fd', 4, 2); px(ctx, 20, 5 + bob, '#93c5fd', 4, 2);
+      px(ctx, 10, 11 + bob, '#1e1b4b', 2, 7); px(ctx, 20, 11 + bob, '#1e1b4b', 2, 7);
+      px(ctx, 13, 17 + bob, '#f43f5e', 2, 2); px(ctx, 17, 17 + bob, '#f43f5e', 2, 2);
+      px(ctx, 1, 19 + bob, primary, 6, 2); px(ctx, 25, 19 + bob, primary, 6, 2);
+    } else if (id === 'boss_doffy') {
+      px(ctx, 1, 7 + bob, '#fb7185', 7, 4); px(ctx, 24, 7 + bob, '#fb7185', 7, 4);
+      px(ctx, 11, 9 + bob, '#111827', 10, 3); px(ctx, 12, 10 + bob, '#facc15', 3, 1); px(ctx, 18, 10 + bob, '#facc15', 3, 1);
+      px(ctx, 5, 23, '#fb7185', 4, 5); px(ctx, 23, 23, '#fb7185', 4, 5);
+      px(ctx, 3, 27, '#fef08a', 5, 1); px(ctx, 24, 27, '#fef08a', 5, 1);
+    } else if (id === 'boss_akaza') {
+      for (let stripe = 0; stripe < 3; stripe++) {
+        px(ctx, 9 + stripe * 5, 4 + bob, '#38bdf8', 2, 4);
+        px(ctx, 8 + stripe * 5, 20 + bob, '#38bdf8', 3, 4);
+      }
+      px(ctx, 12, 10 + bob, '#0f172a', 8, 2); px(ctx, 14, 15 + bob, '#fef08a', 4, 2);
+      px(ctx, 2, 14 + bob, '#38bdf8', 4, 2); px(ctx, 26, 14 + bob, '#38bdf8', 4, 2);
+    } else if (id === 'raid_boss_aizen') {
+      px(ctx, 6, 4 + bob, '#ffffff', 20, 3); px(ctx, 8, 3 + bob, '#c084fc', 3, 3); px(ctx, 21, 3 + bob, '#c084fc', 3, 3);
+      px(ctx, 13, 16 + bob, '#2dd4bf', 6, 6); px(ctx, 15, 18 + bob, '#ffffff', 2, 2);
+      px(ctx, 1, 11 + bob, '#c084fc', 5, 2); px(ctx, 26, 11 + bob, '#c084fc', 5, 2);
+    } else if (id === 'raid_boss_madara') {
+      px(ctx, 4, 5 + bob, '#09090b', 7, 8); px(ctx, 21, 5 + bob, '#09090b', 7, 8);
+      px(ctx, 8, 12 + bob, '#c084fc', 3, 2); px(ctx, 21, 12 + bob, '#c084fc', 3, 2);
+      px(ctx, 5, 20 + bob, '#991b1b', 6, 5); px(ctx, 21, 20 + bob, '#991b1b', 6, 5);
+      px(ctx, 2, 4 + bob, '#fef08a', 3, 3); px(ctx, 27, 4 + bob, '#fef08a', 3, 3);
+    } else if (id === 'raid_boss_sukuna') {
+      px(ctx, 8, 5 + bob, '#fb7185', 16, 4); px(ctx, 10, 11 + bob, '#ef4444', 3, 2); px(ctx, 19, 11 + bob, '#ef4444', 3, 2);
+      px(ctx, 13, 15 + bob, '#ef4444', 2, 5); px(ctx, 17, 15 + bob, '#ef4444', 2, 5);
+      px(ctx, 4, 11 + bob, '#dc2626', 3, 6); px(ctx, 25, 11 + bob, '#dc2626', 3, 6);
+    } else if (id === 'raid_boss_kaido') {
+      px(ctx, 4, 2 + bob, '#f97316', 4, 8); px(ctx, 24, 2 + bob, '#f97316', 4, 8);
+      px(ctx, 7, 5 + bob, '#38bdf8', 18, 3); px(ctx, 10, 12 + bob, '#facc15', 3, 2); px(ctx, 19, 12 + bob, '#facc15', 3, 2);
+      px(ctx, 1, 18 + bob, '#06b6d4', 6, 2); px(ctx, 25, 18 + bob, '#06b6d4', 6, 2);
+    } else {
+      px(ctx, 9, 4 + bob, primary, 14, 3);
+    }
+  } else if (id === 'hollow_grunt' || id === 'hollow_runner' || id === 'menos_tank') {
+    px(ctx, 9, 9 + bob, '#f8fafc', 8, 2); px(ctx, 11, 11 + bob, '#0f172a', 2, 2); px(ctx, 14, 11 + bob, '#0f172a', 2, 2);
+    px(ctx, 12, 14 + bob, '#f8fafc', 4, 1);
+    if (id === 'menos_tank') {
+      px(ctx, 10, 0, '#f8fafc', 3, 7); px(ctx, 15, 0, '#f8fafc', 3, 7); px(ctx, 7, 21, secondary, 10, 3);
+    } else if (id === 'hollow_runner') {
+      px(ctx, 4, 6 + bob, '#94a3b8', 4, 2); px(ctx, 16, 6 + bob, '#94a3b8', 4, 2);
+    }
+  } else if (id === 'rogue_genin') {
+    px(ctx, 6, 5 + bob, '#0f172a', 13, 3); px(ctx, 9, 6 + bob, '#cbd5e1', 8, 1);
+    px(ctx, 18, 10 + bob, '#cbd5e1', 2, 8); px(ctx, 17, 17 + bob, '#f8fafc', 4, 2);
+  } else if (id === 'white_zetsu') {
+    px(ctx, 4, 7 + bob, '#4ade80', 5, 3); px(ctx, 16, 7 + bob, '#4ade80', 5, 3);
+    px(ctx, 8, 11 + bob, '#ffffff', 8, 4); px(ctx, 10, 12 + bob, '#111827', 2, 1); px(ctx, 14, 12 + bob, '#111827', 2, 1);
+    px(ctx, 1, 3 + bob, '#4ade80', 5, 3); px(ctx, 19, 3 + bob, '#4ade80', 5, 3);
+  } else if (id === 'susanoo_guard' || id === 'upper_armored') {
+    px(ctx, 5, 4 + bob, '#cbd5e1', 14, 3); px(ctx, 9, 2 + bob, primary, 6, 3);
+    px(ctx, 6, 10 + bob, '#fef08a', 3, 2); px(ctx, 15, 10 + bob, '#fef08a', 3, 2);
+    px(ctx, 6, 15 + bob, primary, 12, 5); px(ctx, 8, 17 + bob, secondary, 2, 3); px(ctx, 14, 17 + bob, secondary, 2, 3);
+    px(ctx, 2, 5 + bob, '#cbd5e1', 3, 4); px(ctx, 19, 5 + bob, '#cbd5e1', 3, 4);
+  } else if (id === 'curse_fly' || id === 'curse_hound' || id === 'lower_demon' || id === 'finger_bearer') {
+    if (id === 'curse_fly') {
+      px(ctx, 1, 7 + bob, '#c4b5fd', 6, 3); px(ctx, 17, 7 + bob, '#c4b5fd', 6, 3);
+      px(ctx, 8, 11 + bob, '#fb7185', 2, 2); px(ctx, 14, 11 + bob, '#fb7185', 2, 2);
+      px(ctx, 6, 19 + bob, '#7c3aed', 2, 4); px(ctx, 18, 19 + bob, '#7c3aed', 2, 4);
+    } else if (id === 'finger_bearer') {
+      px(ctx, 2, 10 + bob, primary, 5, 3); px(ctx, 18, 10 + bob, primary, 5, 3);
+      px(ctx, 1, 7 + bob, '#fef08a', 3, 2); px(ctx, 21, 7 + bob, '#fef08a', 3, 2);
+      px(ctx, 4, 18 + bob, primary, 3, 4); px(ctx, 18, 18 + bob, primary, 3, 4);
+    } else {
+      px(ctx, 6, 4 + bob, primary, 3, 5); px(ctx, 16, 4 + bob, primary, 3, 5);
+      px(ctx, 9, 12 + bob, '#fef08a', 2, 2); px(ctx, 14, 12 + bob, '#fef08a', 2, 2);
+      if (id === 'curse_hound') { px(ctx, 6, 17 + bob, '#f8fafc', 3, 4); px(ctx, 16, 17 + bob, '#f8fafc', 3, 4); }
+    }
+  } else if (id === 'marine_seaman' || id === 'cp_assassin' || id === 'pacifista') {
+    if (id === 'marine_seaman') {
+      px(ctx, 6, 4 + bob, '#1d4ed8', 13, 3); px(ctx, 8, 3 + bob, '#f8fafc', 9, 2); px(ctx, 12, 6 + bob, '#facc15', 4, 2);
+      px(ctx, 19, 11 + bob, '#cbd5e1', 2, 9);
+    } else if (id === 'cp_assassin') {
+      px(ctx, 6, 5 + bob, '#f8fafc', 13, 4); px(ctx, 8, 10 + bob, '#111827', 9, 3);
+      px(ctx, 11, 14 + bob, '#f8fafc', 4, 5); px(ctx, 4, 19 + bob, secondary, 15, 2);
+    } else {
+      px(ctx, 5, 5 + bob, '#334155', 15, 4); px(ctx, 7, 9 + bob, '#38bdf8', 11, 3);
+      px(ctx, 9, 14 + bob, '#0f172a', 8, 6); px(ctx, 12, 16 + bob, '#ef4444', 3, 3);
+      px(ctx, 2, 10 + bob, '#cbd5e1', 3, 8); px(ctx, 20, 10 + bob, '#cbd5e1', 3, 8);
+    }
+  } else if (id === 'spider_demon') {
+    for (let leg = 0; leg < 3; leg++) {
+      px(ctx, 1 + leg * 2, 13 + bob, '#c084fc', 4, 1); px(ctx, 17 + leg * 2, 13 + bob, '#c084fc', 4, 1);
+      px(ctx, 1 + leg * 2, 14 + bob, '#c084fc', 1, 5); px(ctx, 20 + leg, 14 + bob, '#c084fc', 1, 5);
+    }
+    px(ctx, 7, 2 + bob, '#f8fafc', 3, 2); px(ctx, 15, 2 + bob, '#f8fafc', 3, 2);
+    px(ctx, 10, 8 + bob, '#fb7185', 2, 2); px(ctx, 14, 8 + bob, '#fb7185', 2, 2);
+  }
+
   spriteCache.set(key, canvas);
   return canvas;
 }

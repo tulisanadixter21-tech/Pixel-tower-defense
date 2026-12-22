@@ -255,7 +255,7 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
       <div class="stat-cell"><span>Attack Interval</span><strong>${u.attackSpeed}s (${u.dps} DPS)</strong></div>
       <div class="stat-cell"><span>Range</span><strong>${u.range} px</strong></div>
       <div class="stat-cell"><span>Deploy Cost</span><strong>${u.cost} Yen (Max ${u.maxPlaced})</strong></div>
-      <div class="stat-cell"><span>Attack Pattern</span><strong>${u.attackType.toUpperCase()}</strong></div>
+      <div class="stat-cell"><span>Attack Pattern</span><strong>${({ fullAoe: 'Full AoE', cone: 'Cone', line: 'Line', single: 'Single Target', splash: 'Target Splash', chain: 'Chain' })[u.attackType] || u.attackType}</strong></div>
       <div class="stat-cell"><span>Crit / Income</span><strong>${Math.round(u.critChance * 100)}% / +${u.incomePerWave}</strong></div>
     </div>
 

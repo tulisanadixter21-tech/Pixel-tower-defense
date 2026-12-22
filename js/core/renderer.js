@@ -10,6 +10,75 @@ export class BattleRenderer {
     this.ctx.imageSmoothingEnabled = false;
   }
 
+  drawAttackShape(ctx, unit, x, y, target, color, preview = false) {
+    const range = unit.range;
+    const fallbackTarget = { x: x + range, y };
+    const aim = target || fallbackTarget;
+    const angle = Math.atan2(aim.y - y, aim.x - x);
+    const endX = x + Math.cos(angle) * range;
+    const endY = y + Math.sin(angle) * range;
+    const fill = preview ? 'rgba(56, 189, 248, 0.09)' : 'rgba(56, 189, 248, 0.12)';
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = fill;
+    ctx.lineWidth = preview ? 1.5 : 2;
+    ctx.setLineDash(preview ? [6, 5] : [8, 5]);
+    if (unit.attackType === 'fullAoe' || unit.attackType === 'circle') {
+      ctx.beginPath();
+      ctx.arc(x, y, range, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (unit.attackType === 'cone') {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, range, angle - 0.75, angle + 0.75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (unit.attackType === 'line') {
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = 56;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(angle + Math.PI / 2) * 28, y + Math.sin(angle + Math.PI / 2) * 28);
+      ctx.lineTo(endX + Math.cos(angle + Math.PI / 2) * 28, endY + Math.sin(angle + Math.PI / 2) * 28);
+      ctx.moveTo(x + Math.cos(angle - Math.PI / 2) * 28, y + Math.sin(angle - Math.PI / 2) * 28);
+      ctx.lineTo(endX + Math.cos(angle - Math.PI / 2) * 28, endY + Math.sin(angle - Math.PI / 2) * 28);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(endX, endY, 4, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // Single target and chain units show their acquisition radius. Splash
+      // units also mark the impact radius around their current target.
+      ctx.beginPath();
+      ctx.arc(x, y, range, 0, Math.PI * 2);
+      ctx.stroke();
+      if (target) {
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(target.x, target.y);
+        ctx.stroke();
+        if (unit.attackType === 'splash') {
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, 58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   render(sim, hoverTile, selectedDeckUnit, selectedTowerId) {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
@@ -95,14 +164,9 @@ export class BattleRenderer {
     ctx.lineWidth = 2;
     ctx.strokeRect(col * TILE_SIZE + 2, row * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
 
-    // Range preview circle
-    ctx.beginPath();
-    ctx.arc(cx, cy, selectedDeckUnit.range, 0, Math.PI * 2);
-    ctx.fillStyle = valid ? 'rgba(56, 189, 248, 0.1)' : 'rgba(239, 68, 68, 0.08)';
-    ctx.fill();
-    ctx.strokeStyle = valid ? 'rgba(56, 189, 248, 0.65)' : 'rgba(239, 68, 68, 0.55)';
-    ctx.setLineDash([5, 4]);
-    ctx.stroke();
+    const nearby = sim.enemies.filter(enemy => Math.hypot(enemy.x - cx, enemy.y - cy) <= selectedDeckUnit.range);
+    const target = nearby.length ? nearby.reduce((a, b) => a.progress > b.progress ? a : b) : null;
+    this.drawAttackShape(ctx, selectedDeckUnit, cx, cy, target, valid ? 'rgba(56, 189, 248, 0.8)' : 'rgba(239, 68, 68, 0.7)', true);
 
     // Ghost the selected character over the hovered tile so deployment is clear.
     const previewSprite = getUnitSpriteCanvas(selectedDeckUnit.appearance, 'idle', 0);
@@ -132,17 +196,11 @@ export class BattleRenderer {
     for (const t of sim.towers) {
       const rarityCfg = RARITIES[t.unit.rarity] || RARITIES.Rare;
 
-      // Selection range ring
+      // Show the selected tower's actual attack footprint and current aim.
       if (t.instanceId === selectedTowerId) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
-        ctx.fill();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
+        const inRange = sim.getEnemiesInRange(t);
+        const target = inRange.length ? sim.pickTarget(t, inRange) : null;
+        this.drawAttackShape(ctx, t.unit, t.x, t.y, target, '#38bdf8');
       }
 
       // Base rarity pedestal

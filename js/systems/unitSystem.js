@@ -26,7 +26,7 @@ const EVOLUTION_SIGNATURES = {
   uryu:    { type: 'chainPulse', signature: 'Licht Regen: Quincy Arrow Rain', status: 'armorBreak' },
   ichigo:  { type: 'extraStrike', signature: 'Getsuga Tensho Afterimage', status: 'bleed' },
   byakuya: { type: 'areaBurst', signature: 'Senbonzakura Petal Storm', status: 'bleed' },
-  aizen:   { type: 'controlBurst', signature: 'Kyoka Suigetsu: Complete Hypnosis', status: 'slow' },
+  aizen:   { type: 'rangeAura', signature: 'Overwhelming Reiatsu Field', status: 'slow' },
   sakura:  { type: 'supportPulse', signature: 'Creation Rebirth Rally', status: 'none' },
   kakashi: { type: 'chainPulse', signature: 'Kamui Raikiri Warp', status: 'armorBreak' },
   naruto:  { type: 'areaBurst', signature: 'Shadow Clone Rasengan Assault', status: 'burn' },
@@ -66,6 +66,10 @@ function makeEvolutionPassive(base, form) {
     effect.dmgBonus = 0.012 * rarityOrder;
     effect.spdBonus = 0.006 * rarityOrder;
   }
+  if (type === 'rangeAura') {
+    effect.damagePercent = 0.025 + rarityOrder * 0.01;
+    effect.interval = 1;
+  }
   if (type === 'economyBurst') effect.coins = 20 * rarityOrder;
   const details = {
     extraStrike: `Every ${every} attacks, fires ${count} extra ${signature} hit(s) at ${Math.round(mult * 100)}% power each.`,
@@ -74,6 +78,7 @@ function makeEvolutionPassive(base, form) {
     controlBurst: `Every ${every} attacks, ${signature} pulses in a ${radius}px area, dealing ${Math.round(mult * 100)}% power and slowing enemies.`,
     dotBurst: `Every ${every} attacks, ${signature} detonates nearby status effects in a ${radius}px area.`,
     supportPulse: `Each awakening strengthens nearby allies by +${Math.round(effect.dmgBonus * 100)}% damage and +${Math.round(effect.spdBonus * 100)}% attack speed.`,
+    rangeAura: `Every second, enemies inside Aizen's range take ${Math.round(effect.damagePercent * 100)}% of his damage per stack.`,
     economyBurst: `Every ${every} attacks, ${signature} strikes nearby enemies and earns ${effect.coins} Yen.`
   };
   return {

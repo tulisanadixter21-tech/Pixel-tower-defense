@@ -316,6 +316,23 @@ export class BattleSimulation {
       t.cooldownTimer -= dt * spdBuff;
       const inRange = this.getEnemiesInRange(t);
 
+      // Aizen's evolved Reiatsu Field adds a steady, rarity-scaled damage tick
+      // to every enemy that stays inside his attack range.
+      const rangeAuras = (t.unit.passives || []).flatMap(passive => passive.effects || [])
+        .filter(effect => effect.type === 'rangeAura');
+      if (rangeAuras.length && inRange.length) {
+        t.passiveAuraTimer = (t.passiveAuraTimer ?? 1) - dt;
+        if (t.passiveAuraTimer <= 0) {
+          const auraPercent = rangeAuras.reduce((total, effect) => total + effect.damagePercent, 0);
+          const auraDamage = Math.max(1, Math.round(t.damage * auraPercent));
+          for (const enemy of inRange) this.dealDamage(t, enemy, auraDamage, t.unit.damageType === 'True', true);
+          this.effects.push({ kind: 'ring', x: t.x, y: t.y, radius: t.range, color: t.unit.appearance.accent || '#a855f7', ttl: 0.3, maxTtl: 0.3 });
+          t.passiveAuraTimer = Math.max(0.25, rangeAuras[0].interval || 1);
+        }
+      } else if (!rangeAuras.length) {
+        t.passiveAuraTimer = 1;
+      }
+
       if (this.autoAbility && t.abilityCooldown <= 0 && (inRange.length > 0 || t.unit.ability.kind === 'gold_storm')) {
         this.triggerTowerAbility(t.instanceId);
       }
@@ -545,7 +562,7 @@ export class BattleSimulation {
 
     audio.attack(tower.unit.attackType);
 
-    if (tower.unit.attackType === 'circle') {
+    if (tower.unit.attackType === 'fullAoe') {
       inRange.forEach(e => this.dealDamage(tower, e, baseDmg, isTrue));
       this.effects.push({ kind: 'ring', x: tower.x, y: tower.y, radius: tower.range * 0.85, color, ttl: 0.26, maxTtl: 0.26 });
     } else if (tower.unit.attackType === 'splash') {
@@ -603,7 +620,7 @@ export class BattleSimulation {
   triggerEvolutionPassives(tower, primary, inRange, baseDmg, isTrue, color) {
     const effects = (tower.unit.passives || []).flatMap(passive => passive.effects || []);
     for (const effect of effects) {
-      if (!effect.every || tower.attackCount % effect.every !== 0 || effect.type === 'supportPulse') continue;
+      if (!effect.every || tower.attackCount % effect.every !== 0 || ['supportPulse', 'rangeAura'].includes(effect.type)) continue;
       const power = Math.round(baseDmg * effect.mult);
       if (effect.type === 'extraStrike') {
         for (let i = 0; i < effect.count; i++) this.dealDamage(tower, primary, power, isTrue, true);
@@ -649,7 +666,7 @@ export class BattleSimulation {
       const targets = allTargets.sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y)).slice(0, finisher.count + 1);
       targets.forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));
       this.effects.push({ kind: 'chain', points: [{ x: primary.x, y: primary.y }, ...targets.map(enemy => ({ x: enemy.x, y: enemy.y }))], color: '#fef08a', ttl: 0.4, maxTtl: 0.4 });
-    } else if (['splash', 'circle', 'cone'].includes(tower.unit.attackType)) {
+    } else if (['splash', 'fullAoe', 'cone'].includes(tower.unit.attackType)) {
       const radius = 68 + order * 8;
       this.enemies.filter(enemy => Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= radius)
         .forEach(enemy => this.dealDamage(tower, enemy, power, isTrue, true));

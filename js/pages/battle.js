@@ -224,6 +224,10 @@ function formatKeyCode(code) {
   return code;
 }
 
+function formatAttackType(type) {
+  return ({ fullAoe: 'Full AoE', cone: 'Cone', line: 'Line', single: 'Single Target', splash: 'Target Splash', chain: 'Chain' })[type] || type;
+}
+
 function renderTowerInspector(el, controller, refreshFn, toast) {
   const sim = controller.sim;
   const tower = sim.towers.find(t => t.instanceId === controller.selectedTowerId);
@@ -235,6 +239,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
           <strong style="color:${selectedUnit.rarityColor};">${selectedUnit.displayName}</strong>
           <span class="badge rarity-${selectedUnit.rarity}">Deployment</span>
         </div>
+        <p class="muted" style="font-size:0.72rem; margin-bottom:0.35rem;"><strong style="color:var(--accent-gold);">Attack shape:</strong> ${formatAttackType(selectedUnit.attackType)}</p>
         ${(selectedUnit.passives || (selectedUnit.passive ? [selectedUnit.passive] : [])).map(passive => `<p class="muted" style="font-size:0.74rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-cyan);">${passive.name}:</strong> ${passive.desc}</p>`).join('') || '<p class="muted" style="font-size:0.76rem;">No passive ability.</p>'}
         <p class="muted" style="font-size:0.74rem;"><strong>Ability:</strong> ${selectedUnit.ability.name}</p>
       `;
@@ -271,6 +276,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
       <div class="stat-cell"><span>RNG</span><strong>${tower.range}</strong></div>
       <div class="stat-cell"><span>Total DMG</span><strong>${tower.totalDamage}</strong></div>
     </div>
+    <p class="muted" style="font-size:0.7rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-gold);">Attack shape:</strong> ${formatAttackType(tower.unit.attackType)} · footprint shown on map while selected</p>
     <p class="muted" style="font-size:0.7rem; margin-bottom:0.25rem;"><strong style="color:var(--accent-gold);">Attack unlocks:</strong> ${attackUnlocks.map(attack => `T${attack.tier} ${attack.name}`).join(' · ') || 'Tier 3 Awakening Strike'}</p>
     <p class="muted" style="font-size:0.7rem; margin-bottom:0.5rem;"><strong style="color:var(--accent-gold);">Max-tier attack:</strong> ${tower.unit.maxUpgradeAttack?.name || 'Finisher'} · unlocks at Tier ${maxTowerTier}</p>
     ${(tower.unit.passives || (tower.unit.passive ? [tower.unit.passive] : [])).map(passive => `<p class="muted" style="font-size:0.72rem; margin-bottom:0.3rem;"><strong style="color:var(--accent-cyan);">${passive.name}:</strong> ${passive.desc}</p>`).join('')}

@@ -1,0 +1,43 @@
+@layer utilities {
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 10px rgb(250 204 21 / 0.3); }
+    50% { box-shadow: 0 0 22px rgb(250 204 21 / 0.75); }
+  }
+
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.86) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  @keyframes evoBurst {
+    0% { filter: brightness(1); transform: scale(1); }
+    45% { filter: brightness(2.4); transform: scale(1.1); }
+    100% { filter: brightness(1); transform: scale(1); }
+  }
+
+  .anim-pop {
+    animation: popIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .anim-god-glow {
+    animation: pulseGlow 2.4s ease-in-out infinite;
+  }
+
+  .anim-evo-burst {
+    animation: evoBurst 0.65s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anim-pop,
+    .anim-god-glow,
+    .anim-evo-burst {
+      animation: none !important;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+}

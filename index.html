@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Anime Pixel Tower Defense</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-area">
+        <canvas id="brand-sprite" width="32" height="32" class="pixel-canvas brand-icon" aria-hidden="true"></canvas>
+        <div class="brand-text">
+          <span class="brand-title">ANIME PIXEL TD</span>
+          <span class="brand-sub">CHRONICLES OF FIVE REALMS</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-btn is-active" data-page="home">Home</button>
+        <button type="button" class="nav-btn" data-page="play">Play</button>
+        <button type="button" class="nav-btn" data-page="loadout">Loadout</button>
+        <button type="button" class="nav-btn" data-page="collection">Summon</button>
+        <button type="button" class="nav-btn" data-page="evolution">Evolution</button>
+        <button type="button" class="nav-btn" data-page="inventory">Inventory</button>
+      </nav>
+
+      <div class="hud-currencies" aria-label="Player resources">
+        <div class="currency-pill" title="Player Level">
+          <span class="currency-tag">LV</span>
+          <strong id="hdr-level">1</strong>
+        </div>
+        <div class="currency-pill currency-coins" title="Coins">
+          <span class="currency-dot coin-dot" aria-hidden="true"></span>
+          <strong id="hdr-coins">0</strong>
+        </div>
+        <div class="currency-pill currency-gems" title="Gems">
+          <span class="currency-dot gem-dot" aria-hidden="true"></span>
+          <strong id="hdr-gems">0</strong>
+        </div>
+        <div class="currency-pill currency-raid" title="Raid Tokens">
+          <span class="currency-dot raid-dot" aria-hidden="true"></span>
+          <strong id="hdr-raid">0</strong>
+        </div>
+        <button type="button" id="btn-mute" class="icon-btn" aria-label="Toggle sound effects" title="Toggle SFX">SFX: ON</button>
+        <button type="button" id="btn-settings" class="icon-btn" aria-label="Save and game settings" title="Save &amp; Settings">Save</button>
+      </div>
+    </header>
+
+    <main id="app-main" class="app-main" tabindex="-1">
+      <section id="page-home" class="page-view is-active" aria-labelledby="home-heading"></section>
+      <section id="page-play" class="page-view" aria-labelledby="play-heading" hidden></section>
+      <section id="page-loadout" class="page-view" aria-labelledby="loadout-heading" hidden></section>
+      <section id="page-collection" class="page-view" aria-labelledby="collection-heading" hidden></section>
+      <section id="page-evolution" class="page-view" aria-labelledby="evolution-heading" hidden></section>
+      <section id="page-inventory" class="page-view" aria-labelledby="inventory-heading" hidden></section>
+      <section id="page-battle" class="page-view page-battle" aria-labelledby="battle-heading" hidden></section>
+    </main>
+  </div>
+
+  <!-- Stage Briefing Modal -->
+  <dialog id="modal-stage" class="game-dialog" closedby="any" aria-labelledby="modal-stage-title">
+    <div class="dialog-header">
+      <h1 id="modal-stage-title">Stage Briefing</h1>
+      <form method="dialog">
+        <button type="submit" class="close-btn" aria-label="Close stage briefing">&times;</button>
+      </form>
+    </div>
+    <div id="modal-stage-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Unit Inspection Modal -->
+  <dialog id="modal-unit" class="game-dialog game-dialog-wide" closedby="any" aria-labelledby="modal-unit-title">
+    <div class="dialog-header">
+      <h1 id="modal-unit-title">Unit Details</h1>
+      <form method="dialog">
+        <button type="submit" class="close-btn" aria-label="Close unit details">&times;</button>
+      </form>
+    </div>
+    <div id="modal-unit-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Summon Reveal Modal -->
+  <dialog id="modal-summon" class="game-dialog game-dialog-wide" closedby="any" aria-labelledby="modal-summon-title">
+    <div class="dialog-header">
+      <h1 id="modal-summon-title">Summoning Gate</h1>
+      <form method="dialog">
+        <button type="submit" class="close-btn" aria-label="Close summoning results">&times;</button>
+      </form>
+    </div>
+    <div id="modal-summon-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Save / Settings Modal -->
+  <dialog id="modal-settings" class="game-dialog" closedby="any" aria-labelledby="modal-settings-title">
+    <div class="dialog-header">
+      <h1 id="modal-settings-title">Save &amp; System</h1>
+      <form method="dialog">
+        <button type="submit" class="close-btn" aria-label="Close settings">&times;</button>
+      </form>
+    </div>
+    <div id="modal-settings-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Confirmation Modal -->
+  <dialog id="modal-confirm" class="game-dialog game-dialog-sm" aria-labelledby="modal-confirm-title">
+    <div class="dialog-header">
+      <h1 id="modal-confirm-title">Confirm Action</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="close-btn" aria-label="Cancel">&times;</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="modal-confirm-msg">Are you sure?</p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button type="submit" value="confirm" id="modal-confirm-yes" class="btn btn-danger">Confirm</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Battle Result Modal -->
+  <dialog id="modal-battle-result" class="game-dialog" aria-labelledby="modal-result-title">
+    <div class="dialog-header">
+      <h1 id="modal-result-title">Battle Complete</h1>
+    </div>
+    <div id="modal-result-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

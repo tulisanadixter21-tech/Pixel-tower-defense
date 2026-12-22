@@ -1,0 +1,84 @@
+const SAVE_KEY = 'anime_pixel_td_save_v1';
+
+export function createDefaultSave() {
+  return {
+    version: 1,
+    playerName: 'ShinobiCommander',
+    avatarUnitId: 'ichigo',
+    level: 1,
+    exp: 0,
+    coins: 1500,
+    gems: 1000,
+    raidTokens: 0,
+    unitExp: 320,
+    ownedUnits: {
+      ichigo: { id: 'ichigo', level: 1, evoForm: null, obtainedAt: Date.now() },
+      rukia: { id: 'rukia', level: 1, evoForm: null, obtainedAt: Date.now() },
+      nami: { id: 'nami', level: 1, evoForm: null, obtainedAt: Date.now() },
+      tanjiro: { id: 'tanjiro', level: 1, evoForm: null, obtainedAt: Date.now() },
+      nobara: { id: 'nobara', level: 1, evoForm: null, obtainedAt: Date.now() }
+    },
+    inventory: {
+      evo_crystal_basic: 4,
+      soul_essence: 1
+    },
+    loadouts: [
+      { name: 'Main Squad', slots: ['ichigo', 'rukia', 'nami', 'tanjiro', 'nobara', null] },
+      { name: 'Boss Slayers', slots: ['ichigo', 'tanjiro', 'rukia', null, null, null] },
+      { name: 'Farm Team', slots: ['nami', 'ichigo', 'nobara', null, null, null] }
+    ],
+    activeLoadoutIndex: 0,
+    completedStages: {}, // stageId -> { clears: number, bestDifficulty: string }
+    pity: {
+      legendary: 0,
+      mythic: 0
+    },
+    summonHistory: [],
+    dailyReward: {
+      streakDay: 0,
+      lastClaimDayKey: null
+    },
+    muted: false,
+    lastSavedAt: Date.now()
+  };
+}
+
+export const saveManager = {
+  load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return createDefaultSave();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultSave();
+      return {
+        ...base,
+        ...parsed,
+        ownedUnits: parsed.ownedUnits || base.ownedUnits,
+        inventory: parsed.inventory || base.inventory,
+        loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length ? parsed.loadouts : base.loadouts,
+        completedStages: parsed.completedStages || {},
+        pity: { ...base.pity, ...(parsed.pity || {}) },
+        summonHistory: Array.isArray(parsed.summonHistory) ? parsed.summonHistory : [],
+        dailyReward: { ...base.dailyReward, ...(parsed.dailyReward || {}) }
+      };
+    } catch {
+      return createDefaultSave();
+    }
+  },
+
+  save(state) {
+    try {
+      state.lastSavedAt = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
+  reset() {
+    const fresh = createDefaultSave();
+    this.save(fresh);
+    return fresh;
+  }
+};

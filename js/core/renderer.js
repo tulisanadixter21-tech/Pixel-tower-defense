@@ -1,0 +1,300 @@
+import { TILE_SIZE, GRID_COLS, GRID_ROWS, CANVAS_WIDTH, CANVAS_HEIGHT, isBuildableTile } from './pathfinding.js';
+import { MAP_THEMES } from '../data/stages.js';
+import { RARITIES } from '../data/rarities.js';
+import { getUnitSpriteCanvas, getEnemySpriteCanvas } from './spriteEngine.js';
+
+export class BattleRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  render(sim, hoverTile, selectedDeckUnit, selectedTowerId) {
+    const ctx = this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    const theme = MAP_THEMES[sim.stage.anime] || MAP_THEMES.soul_blade;
+
+    this.drawMap(ctx, sim, theme);
+    this.drawPlacementPreview(ctx, sim, hoverTile, selectedDeckUnit);
+    this.drawSupportAuras(ctx, sim);
+    this.drawTowers(ctx, sim, selectedTowerId);
+    this.drawEnemies(ctx, sim);
+    this.drawEffects(ctx, sim);
+    this.drawDamageNumbers(ctx, sim);
+    this.drawBossHud(ctx, sim);
+  }
+
+  drawMap(ctx, sim, theme) {
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = 0; c < GRID_COLS; c++) {
+        const x = c * TILE_SIZE;
+        const y = r * TILE_SIZE;
+        const isRoad = sim.pathData.roadSet.has(`${c},${r}`);
+
+        if (isRoad) {
+          ctx.fillStyle = theme.path;
+          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+          ctx.strokeStyle = theme.pathEdge;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+          // subtle pixel stone stipple
+          if ((c + r) % 2 === 0) {
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            ctx.fillRect(x + 10, y + 10, 4, 4);
+            ctx.fillRect(x + 26, y + 24, 4, 4);
+          }
+        } else {
+          ctx.fillStyle = (c + r) % 2 === 0 ? theme.ground : theme.groundAlt;
+          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+          // Anime pixel landmark accents on edges
+          if ((c === 0 || c === GRID_COLS - 1) && (r === 0 || r === GRID_ROWS - 1)) {
+            ctx.fillStyle = theme.decor;
+            ctx.fillRect(x + 14, y + 14, 12, 12);
+            ctx.fillStyle = '#0b0e18';
+            ctx.fillRect(x + 17, y + 17, 6, 6);
+          }
+        }
+      }
+    }
+
+    // Spawn Portal & Base Shrine markers
+    const start = sim.pathData.waypoints[0];
+    const end = sim.pathData.waypoints[sim.pathData.waypoints.length - 1];
+
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+    ctx.fillRect(start.x - 16, start.y - 16, 32, 32);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(start.x - 16, start.y - 16, 32, 32);
+
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillRect(end.x - 16, end.y - 16, 32, 32);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeRect(end.x - 16, end.y - 16, 32, 32);
+  }
+
+  drawPlacementPreview(ctx, sim, hoverTile, selectedDeckUnit) {
+    if (!hoverTile || !selectedDeckUnit) return;
+    const { col, row } = hoverTile;
+    if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return;
+
+    const canBuild = isBuildableTile(col, row, sim.pathData, sim.towers);
+    const placedSame = sim.towers.filter(t => t.unit.id === selectedDeckUnit.id).length;
+    const underLimit = placedSame < selectedDeckUnit.maxPlaced;
+    const canAfford = sim.cash >= selectedDeckUnit.cost;
+    const valid = canBuild && underLimit && canAfford;
+
+    const cx = col * TILE_SIZE + TILE_SIZE / 2;
+    const cy = row * TILE_SIZE + TILE_SIZE / 2;
+
+    ctx.save();
+    ctx.fillStyle = valid ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.28)';
+    ctx.fillRect(col * TILE_SIZE + 2, row * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.strokeStyle = valid ? '#4ade80' : '#f87171';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(col * TILE_SIZE + 2, row * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+    // Range preview circle
+    ctx.beginPath();
+    ctx.arc(cx, cy, selectedDeckUnit.range, 0, Math.PI * 2);
+    ctx.fillStyle = valid ? 'rgba(56, 189, 248, 0.1)' : 'rgba(239, 68, 68, 0.08)';
+    ctx.fill();
+    ctx.strokeStyle = valid ? 'rgba(56, 189, 248, 0.65)' : 'rgba(239, 68, 68, 0.55)';
+    ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSupportAuras(ctx, sim) {
+    for (const t of sim.towers) {
+      if (!t.unit.buffAura) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawTowers(ctx, sim, selectedTowerId) {
+    const idleFrame = Math.floor(sim.elapsed * 3) % 2;
+
+    for (const t of sim.towers) {
+      const rarityCfg = RARITIES[t.unit.rarity] || RARITIES.Rare;
+
+      // Selection range ring
+      if (t.instanceId === selectedTowerId) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Base rarity pedestal
+      ctx.fillStyle = 'rgba(9, 12, 22, 0.72)';
+      ctx.fillRect(t.x - 16, t.y + 10, 32, 8);
+      ctx.strokeStyle = rarityCfg.color;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(t.x - 16, t.y + 10, 32, 8);
+
+      // Animated sprite
+      let animState = 'idle';
+      let frame = idleFrame;
+      if (t.abilityAnimTimer > 0) {
+        animState = 'ability';
+        frame = Math.floor(sim.elapsed * 8) % 2;
+      } else if (t.attackAnimTimer > 0) {
+        animState = 'attack';
+        frame = t.attackAnimTimer > 0.14 ? 1 : 2;
+      }
+
+      const sprite = getUnitSpriteCanvas(t.unit.appearance, animState, frame);
+      const drawSize = 44;
+      const half = drawSize / 2;
+      ctx.save();
+      if (t.facingLeft) {
+        ctx.translate(t.x, t.y - 4);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sprite, -half, -half, drawSize, drawSize);
+      } else {
+        ctx.drawImage(sprite, t.x - half, t.y - half - 4, drawSize, drawSize);
+      }
+      ctx.restore();
+
+      // Upgrade Tier Pips (1..5)
+      for (let i = 0; i < t.tier; i++) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(t.x - 13 + i * 6, t.y + 12, 4, 4);
+      }
+
+      // Stunned / Disabled by Boss indicator
+      if (t.stunTimer > 0) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.75)';
+        ctx.fillRect(t.x - 14, t.y - 26, 28, 6);
+      }
+    }
+  }
+
+  drawEnemies(ctx, sim) {
+    const frame = Math.floor(sim.elapsed * 4) % 2;
+    for (const e of sim.enemies) {
+      const sprite = getEnemySpriteCanvas(e, frame);
+      const drawSize = e.isBoss ? 44 : 30;
+
+      ctx.save();
+      if (e.slowTimer > 0) {
+        ctx.filter = 'hue-rotate(155deg) brightness(1.15)';
+      } else if (e.burnTimer > 0) {
+        ctx.filter = 'sepia(0.6) saturate(2)';
+      }
+      ctx.drawImage(sprite, e.x - drawSize / 2, e.y - drawSize / 2 - 2, drawSize, drawSize);
+      ctx.restore();
+
+      // Stun ring
+      if (e.stunTimer > 0) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(e.x - 10, e.y - 22, 20, 4);
+      }
+
+      // Enemy HP Bar
+      const barW = e.isBoss ? 42 : 26;
+      const barH = 4;
+      const bx = e.x - barW / 2;
+      const by = e.y - drawSize / 2 - 8;
+      ctx.fillStyle = '#090b12';
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      const pct = Math.max(0, e.hp / e.maxHp);
+      ctx.fillStyle = e.isBoss ? '#f43f5e' : pct > 0.45 ? '#22c55e' : '#f97316';
+      ctx.fillRect(bx, by, barW * pct, barH);
+    }
+  }
+
+  drawEffects(ctx, sim) {
+    for (const fx of sim.effects) {
+      const alpha = Math.max(0, fx.ttl / fx.maxTtl);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = fx.color || '#38bdf8';
+      ctx.fillStyle = fx.color || '#38bdf8';
+
+      if (fx.kind === 'ring') {
+        const radius = fx.radius * (1 - alpha * 0.4);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (fx.kind === 'beam') {
+        ctx.lineWidth = fx.width || 6;
+        ctx.beginPath();
+        ctx.moveTo(fx.x1, fx.y1);
+        ctx.lineTo(fx.x2, fx.y2);
+        ctx.stroke();
+      } else if (fx.kind === 'chain') {
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(fx.points[0].x, fx.points[0].y);
+        for (let i = 1; i < fx.points.length; i++) {
+          ctx.lineTo(fx.points[i].x, fx.points[i].y);
+        }
+        ctx.stroke();
+      } else if (fx.kind === 'slash') {
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(fx.x, fx.y, 24, fx.angle - 0.8, fx.angle + 0.8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  drawDamageNumbers(ctx, sim) {
+    ctx.save();
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.textAlign = 'center';
+    for (const dn of sim.damageNumbers) {
+      ctx.globalAlpha = Math.max(0, dn.ttl / 0.75);
+      ctx.fillStyle = '#000000';
+      ctx.fillText(dn.text, dn.x + 1, dn.y + 1);
+      ctx.fillStyle = dn.color;
+      ctx.fillText(dn.text, dn.x, dn.y);
+    }
+    ctx.restore();
+  }
+
+  drawBossHud(ctx, sim) {
+    const boss = sim.enemies.find(e => e.isBoss);
+    if (!boss) return;
+
+    const w = 440;
+    const x = (CANVAS_WIDTH - w) / 2;
+    const y = 12;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 12, 20, 0.88)';
+    ctx.fillRect(x, y, w, 30);
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, 30);
+
+    const pct = Math.max(0, boss.hp / boss.maxHp);
+    ctx.fillStyle = '#be123c';
+    ctx.fillRect(x + 6, y + 17, (w - 12) * pct, 8);
+
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${boss.name} ${boss.phaseLabel ? `[${boss.phaseLabel}]` : ''}`, x + 8, y + 13);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`, x + w - 8, y + 13);
+    ctx.restore();
+  }
+}

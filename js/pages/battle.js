@@ -55,7 +55,7 @@ export function renderBattlePage(container, ctx, params = {}) {
         <div class="panel" id="btl-inspector">
           <div class="panel-title">Deployment &amp; Inspector</div>
           <p class="muted" style="font-size:0.84rem;">
-            Pick a hero from the squad deck below and click any non-road tile on the map to deploy. Click a placed unit to upgrade, change targeting, or trigger its skill.
+            Choose a hero from Squad Deployment, then click an open map tile. Click a placed unit to upgrade, change targeting, or trigger its skill.
           </p>
         </div>
 
@@ -239,7 +239,7 @@ function renderTowerInspector(el, controller, refreshFn, toast) {
     el.innerHTML = `
       <div class="panel-title">Deployment &amp; Inspector</div>
       <p class="muted" style="font-size:0.83rem;">
-        Click a hero in the deck below, then click an open map tile to deploy. Click any deployed hero to upgrade or sell.
+        Choose a hero from Squad Deployment, then click an open map tile. Click a deployed hero to upgrade or sell.
       </p>
     `;
     return;

@@ -103,6 +103,12 @@ export class BattleRenderer {
     ctx.strokeStyle = valid ? 'rgba(56, 189, 248, 0.65)' : 'rgba(239, 68, 68, 0.55)';
     ctx.setLineDash([5, 4]);
     ctx.stroke();
+
+    // Ghost the selected character over the hovered tile so deployment is clear.
+    const previewSprite = getUnitSpriteCanvas(selectedDeckUnit.appearance, 'idle', 0);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = valid ? 0.82 : 0.48;
+    ctx.drawImage(previewSprite, cx - 22, cy - 26, 44, 44);
     ctx.restore();
   }
 

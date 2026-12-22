@@ -285,7 +285,7 @@
   .page-battle .battle-sidebar { min-height: 0; overflow-y: auto; gap: 0.45rem; }
   .page-battle .battle-sidebar .panel { padding: 0.65rem; }
   .page-battle .battle-deck-panel { position: static; width: auto; flex: 0 0 auto; transform: none; border-radius: var(--radius-md); }
-  .page-battle .battle-deck { display: flex; flex-direction: column; gap: 0.35rem; overflow: visible; padding: 0; }
+  .page-battle .battle-deck { display: flex; max-height: min(52dvh, 420px); flex-direction: column; gap: 0.35rem; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.2rem 0 0; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); scrollbar-width: thin; }
   .page-battle .deck-unit-btn { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; width: 100%; text-align: left; }
   .page-battle .deck-unit-btn > canvas { width: 36px; height: 36px; }
   .deck-unit-info { display: flex; min-width: 0; flex-direction: column; gap: 0.05rem; }

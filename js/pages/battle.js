@@ -354,6 +354,13 @@ function showBattleResultModal(status, stage, difficulty, ctx) {
         </div>
       ` : ''}
 
+      ${reward.shinyUnits?.length ? `
+        <div class="panel" style="border-color:var(--rarity-god); box-shadow:0 0 16px rgba(254,240,138,0.24);">
+          <strong style="color:var(--rarity-god);">✨ SHINY COSMETIC UNLOCKED!</strong>
+          ${reward.shinyUnits.map(u => `<div>${u.name} has a shiny appearance now. Its stats are unchanged.</div>`).join('')}
+        </div>
+      ` : ''}
+
       <div>
         <div class="panel-title" style="margin-bottom:0.4rem;">Dropped Materials &amp; Fragments</div>
         ${reward.items.length === 0 ? '<p class="muted">No material drops this run.</p>' : `

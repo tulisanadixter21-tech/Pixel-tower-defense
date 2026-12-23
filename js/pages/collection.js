@@ -73,14 +73,14 @@ export function renderCollectionPage(container, ctx) {
         </div>
 
         <div class="muted" style="font-size:0.78rem; margin-bottom:0.45rem;">
-          Duplicates automatically convert into Character Fragments for Evolution!
+          Duplicates automatically convert into Character Fragments for Evolution. ✨ Shiny chance: ${Math.round(unitSystem.shinyRates.summon * 100)}% per summon; cosmetic only.
         </div>
 
         <div style="max-height:130px; overflow-y:auto; display:flex; flex-direction:column; gap:0.25rem;">
           ${state.summonHistory.length === 0 ? '<span class="muted" style="font-size:0.8rem;">No summons recorded yet.</span>' :
             state.summonHistory.slice(0, 8).map(h => `
               <div class="mat-row" style="padding:0.3rem 0.55rem; font-size:0.78rem;">
-                <span>${h.name} ${h.isNew ? '<strong style="color:var(--accent-emerald);">NEW</strong>' : '(Dup)'}</span>
+                <span>${h.name} ${h.isNew ? '<strong style="color:var(--accent-emerald);">NEW</strong>' : '(Dup)'} ${h.shiny ? '<strong class="rarity-God">✨ SHINY!</strong>' : ''}</span>
                 <span class="badge rarity-${h.rarity}">${h.rarity}</span>
               </div>
             `).join('')}
@@ -176,13 +176,14 @@ function showSummonModal(res, ctx, onDone) {
   body.innerHTML = `
     <div class="summon-grid">
       ${res.results.map((r, idx) => `
-        <div class="unit-card anim-pop ${r.unit.baseRarity === 'God' ? 'anim-god-glow' : ''}" data-rarity="${r.unit.baseRarity}" style="animation-delay:${idx * 55}ms;">
+        <div class="unit-card anim-pop ${r.unit.baseRarity === 'God' ? 'anim-god-glow' : ''}" data-rarity="${r.unit.baseRarity}" style="animation-delay:${idx * 55}ms; ${r.isShiny ? 'border-color:var(--rarity-god); box-shadow:0 0 18px rgba(254,240,138,0.45);' : ''}">
           <div class="unit-sprite-box">
             <canvas class="pixel-canvas js-sum-sprite" data-unit="${r.unit.id}" width="52" height="52"></canvas>
           </div>
           <div class="unit-card-name">${r.unit.name}</div>
           <div class="unit-card-meta">
             <span class="badge rarity-${r.unit.baseRarity}">${r.unit.baseRarity}</span>
+            ${r.isShiny ? '<span class="badge rarity-God">✨ SHINY</span>' : ''}
             <span>${r.isNew ? '<strong style="color:var(--accent-emerald);">NEW!</strong>' : `+${r.dupFragments} Frags`}</span>
           </div>
         </div>

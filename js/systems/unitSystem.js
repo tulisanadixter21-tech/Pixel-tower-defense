@@ -116,6 +116,12 @@ function combineStatusEffects(effects) {
 }
 
 export const unitSystem = {
+  shinyRates: { summon: 0.01, raid: 0.05 },
+
+  rollShiny(source) {
+    return Math.random() < (this.shinyRates[source] || 0);
+  },
+
   getAutomaticGodForm(unitId) {
     const base = UNITS[unitId];
     if (!base || base.baseRarity !== 'God' || !['summon', 'raid'].includes(base.obtainable)) return null;

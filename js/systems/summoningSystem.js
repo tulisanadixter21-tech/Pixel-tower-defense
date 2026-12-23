@@ -103,14 +103,22 @@ export const summoningSystem = {
         inventorySystem.addItem(state, getFragmentId(unit.id), dupFragments);
       }
 
+      const ownedUnit = state.ownedUnits[unit.id];
+      const shinyFound = !ownedUnit.shiny && unitSystem.rollShiny('summon');
+      if (shinyFound) {
+        ownedUnit.shiny = true;
+        ownedUnit.shinySource = 'summon';
+      }
+
       bestRarityOrder = Math.max(bestRarityOrder, RARITIES[unit.baseRarity]?.order || 1);
-      results.push({ unit, isNew, dupFragments });
+      results.push({ unit, isNew, dupFragments, shinyFound, isShiny: Boolean(ownedUnit.shiny) });
 
       state.summonHistory.unshift({
         unitId: unit.id,
         name: unit.name,
         rarity: unit.baseRarity,
         isNew,
+        shiny: shinyFound,
         banner: banner.name,
         at: Date.now()
       });

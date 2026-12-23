@@ -82,6 +82,7 @@ export const rewardSystem = {
     const table = DROP_TABLES[stage.dropTableId] || [];
     const items = [];
     const unlockedUnits = [];
+    const shinyUnits = [];
 
     table.forEach(entry => {
       const effectiveRate = Math.min(1, entry.rate + diff.dropBonus);
@@ -100,6 +101,12 @@ export const rewardSystem = {
               const fragId = `frag_${u.id}`;
               inventorySystem.addItem(state, fragId, 15);
               items.push({ id: fragId, name: `${u.name} Fragment`, qty: 15 });
+            }
+            const ownedUnit = state.ownedUnits[u.id];
+            if (!ownedUnit.shiny && unitSystem.rollShiny('raid')) {
+              ownedUnit.shiny = true;
+              ownedUnit.shinySource = 'raid';
+              shinyUnits.push(u);
             }
           }
         } else if (entry.itemId) {
@@ -120,7 +127,8 @@ export const rewardSystem = {
       playerExp,
       unitExp,
       items,
-      unlockedUnits
+      unlockedUnits,
+      shinyUnits
     };
   },
 
@@ -133,13 +141,23 @@ export const rewardSystem = {
     state.raidTokens -= tokenCost;
     if (!state.ownedUnits[unit.id]) {
       state.ownedUnits[unit.id] = unitSystem.createOwnedRecord(unit.id);
-      return { ok: true, isNew: true, unit };
+      const shinyFound = unitSystem.rollShiny('raid');
+      if (shinyFound) {
+        state.ownedUnits[unit.id].shiny = true;
+        state.ownedUnits[unit.id].shinySource = 'raid';
+      }
+      return { ok: true, isNew: true, shinyFound, unit };
     }
     const automaticGodForm = unitSystem.getAutomaticGodForm(unit.id);
     if (automaticGodForm && !state.ownedUnits[unit.id].evoForm) {
       state.ownedUnits[unit.id].evoForm = automaticGodForm;
     }
+    const shinyFound = !state.ownedUnits[unit.id].shiny && unitSystem.rollShiny('raid');
+    if (shinyFound) {
+      state.ownedUnits[unit.id].shiny = true;
+      state.ownedUnits[unit.id].shinySource = 'raid';
+    }
     inventorySystem.addItem(state, `frag_${unit.id}`, 20);
-    return { ok: true, isNew: false, unit, fragments: 20 };
+    return { ok: true, isNew: false, shinyFound, unit, fragments: 20 };
   }
 };

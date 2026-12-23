@@ -274,9 +274,7 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
     <div class="flex-between">
       <button type="button" id="btn-set-partner" class="btn btn-secondary btn-sm">Set Home Avatar</button>
       <div class="flex-row">
-        <button type="button" id="btn-toggle-shiny" class="btn ${u.appearance.shiny ? 'btn-gold' : 'btn-secondary'} btn-sm">
-          ✨ Shiny: ${u.appearance.shiny ? 'ON' : 'OFF'}
-        </button>
+        ${u.appearance.shiny ? '<span class="badge rarity-God">✨ SHINY COSMETIC</span>' : ''}
         <button type="button" id="btn-lv-up" class="btn btn-primary" ${u.level >= 50 ? 'disabled' : ''}>
           Level Up (${lvCost.unitExp} EXP + ${lvCost.coins}c)
         </button>
@@ -291,15 +289,6 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
     state.avatarUnitId = unitId;
     save();
     toast(`${u.displayName} set as Commander Avatar!`, 'success');
-  });
-
-  body.querySelector('#btn-toggle-shiny')?.addEventListener('click', () => {
-    state.ownedUnits[unitId].shiny = !state.ownedUnits[unitId].shiny;
-    save();
-    const shiny = state.ownedUnits[unitId].shiny;
-    toast(`${u.displayName} shiny palette ${shiny ? 'enabled' : 'disabled'}.`, 'success');
-    openUnitInspector(unitId, ctx, onRefresh);
-    if (onRefresh) onRefresh();
   });
 
   body.querySelector('#btn-lv-up')?.addEventListener('click', () => {

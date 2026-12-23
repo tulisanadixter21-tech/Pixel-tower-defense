@@ -6,6 +6,7 @@ import { UNITS } from '../data/units.js';
 import { DIFFICULTIES } from '../core/scaling.js';
 import { inventorySystem } from '../systems/inventorySystem.js';
 import { rewardSystem } from '../systems/rewardSystem.js';
+import { unitSystem } from '../systems/unitSystem.js';
 import { paintUnitCanvas } from '../core/spriteEngine.js';
 
 let selectedMode = null; // null shows 3 Mode Cards; 'story' | 'legend' | 'raid' shows stages
@@ -107,11 +108,12 @@ export function renderPlayPage(container, ctx, params = {}) {
     <section class="panel">
       <div class="flex-between" style="margin-bottom:0.65rem;">
         <div class="panel-title" style="margin:0;">Raid Token Exchange (Tokens: ${state.raidTokens})</div>
-        <span class="muted" style="font-size:0.82rem;">Guaranteed path to unlock Raid-Exclusive units</span>
+        <span class="muted" style="font-size:0.82rem;">Guaranteed unlock path &bull; ${Math.round(unitSystem.shinyRates.raid * 100)}% shiny chance per unit claim</span>
       </div>
       <div class="grid-cards">
         ${['aizen', 'kaido', 'madara', 'sukuna'].map(uid => {
           const u = UNITS[uid];
+          const displayUnit = unitSystem.getEffectiveUnit(state, uid);
           const cost = u.baseRarity === 'God' ? 320 : u.baseRarity === 'Secret' ? 260 : 200;
           const owned = Boolean(state.ownedUnits[uid]);
           return `
@@ -119,9 +121,10 @@ export function renderPlayPage(container, ctx, params = {}) {
               <div class="unit-sprite-box raid-unit-sprite-box">
                 <canvas class="pixel-canvas js-raid-sprite" data-unit="${uid}" width="72" height="72"></canvas>
               </div>
-              <div class="unit-card-name">${u.name}</div>
+              <div class="unit-card-name">${displayUnit.displayName}</div>
               <div class="unit-card-meta">
                 <span class="badge rarity-${u.baseRarity}">${u.baseRarity}</span>
+                ${displayUnit.appearance.shiny ? '<span class="badge rarity-God">✨ SHINY</span>' : ''}
                 <span>${owned ? 'Owned (+20 Frags)' : 'Exclusive'}</span>
               </div>
               <button type="button" class="btn btn-gold btn-sm js-buy-raid" data-unit="${uid}" ${state.raidTokens < cost ? 'disabled' : ''}>
@@ -138,7 +141,7 @@ export function renderPlayPage(container, ctx, params = {}) {
     <div class="page-header">
       <div>
         <h1 id="play-heading" tabindex="-1">${modeTitle}</h1>
-        <p class="page-subtitle">Inspect drop rates, boss mechanics, and scaling before deploying your squad.</p>
+        <p class="page-subtitle">Inspect drop rates, boss mechanics, and scaling before deploying your squad.${selectedMode === 'raid' ? ` Raid unit drops and token claims each have a ${Math.round(unitSystem.shinyRates.raid * 100)}% chance to be shiny; shiny forms are cosmetic.` : ''}</p>
       </div>
       <button type="button" id="btn-back-modes" class="btn btn-secondary">&larr; All Modes</button>
     </div>
@@ -211,7 +214,7 @@ export function renderPlayPage(container, ctx, params = {}) {
   });
 
   container.querySelectorAll('.js-raid-sprite').forEach(c => {
-    const u = UNITS[c.dataset.unit];
+    const u = unitSystem.getEffectiveUnit(state, c.dataset.unit);
     if (u) paintUnitCanvas(c, u.appearance, 'idle', 0);
   });
 
@@ -220,7 +223,9 @@ export function renderPlayPage(container, ctx, params = {}) {
       const res = rewardSystem.buyRaidUnit(state, btn.dataset.unit);
       if (res.ok) {
         save();
-        toast(res.isNew ? `Unlocked Raid Unit: ${res.unit.name}!` : `Obtained +${res.fragments} ${res.unit.name} Fragments!`, 'success');
+        toast(res.shinyFound
+          ? `✨ SHINY ${res.unit.name}! Cosmetic variant unlocked!`
+          : res.isNew ? `Unlocked Raid Unit: ${res.unit.name}!` : `Obtained +${res.fragments} ${res.unit.name} Fragments!`, 'success');
         renderPlayPage(container, ctx);
       } else {
         toast(res.reason, 'warn');

@@ -55,11 +55,16 @@ export const saveManager = {
       const base = createDefaultSave();
       const ownedUnits = parsed.ownedUnits || base.ownedUnits;
       let migratedGodForm = false;
+      let migratedShinyToggle = false;
       for (const [unitId, owned] of Object.entries(ownedUnits)) {
         const automaticGodForm = unitSystem.getAutomaticGodForm(unitId);
         if (automaticGodForm && !owned.evoForm) {
           owned.evoForm = automaticGodForm;
           migratedGodForm = true;
+        }
+        if (owned.shiny && !owned.shinySource) {
+          owned.shiny = false;
+          migratedShinyToggle = true;
         }
       }
 
@@ -80,7 +85,7 @@ export const saveManager = {
         summonHistory: Array.isArray(parsed.summonHistory) ? parsed.summonHistory : [],
         dailyReward: { ...base.dailyReward, ...(parsed.dailyReward || {}) }
       };
-      if (migratedGodForm) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      if (migratedGodForm || migratedShinyToggle) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
       return save;
     } catch {
       return createDefaultSave();

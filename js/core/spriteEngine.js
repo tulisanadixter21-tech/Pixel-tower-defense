@@ -4,6 +4,14 @@
 
 const spriteCache = new Map();
 const pngCache = new Map();
+const shinyPngCache = new Map();
+const SHINY_SPRITES = new Set([
+  'rukia', 'rukia_1', 'rukia_2', 'uryu', 'uryu_1', 'uryu_2a', 'ichigo', 'ichigo_1', 'ichigo_2', 'byakuya', 'byakuya_1', 'aizen', 'aizen_1',
+  'sakura', 'sakura_1', 'sakura_2', 'kakashi', 'kakashi_1', 'kakashi_2', 'naruto', 'naruto_1', 'sasuke', 'sasuke_1', 'sasuke_2_god', 'sasuke_2_secret', 'madara', 'madara_1',
+  'nobara', 'nobara_1', 'yuji', 'yuji_1', 'yuji_2', 'megumi', 'megumi_1', 'megumi_2', 'gojo', 'gojo_1', 'sukuna', 'sukuna_1',
+  'nami', 'nami_1a', 'nami_1b', 'zoro', 'zoro_1', 'zoro_2', 'luffy', 'luffy_1', 'law', 'law_1', 'kaido', 'kaido_1',
+  'shinobu', 'shinobu_1', 'shinobu_2', 'zenitsu', 'zenitsu_1', 'zenitsu_2', 'tanjiro', 'tanjiro_1', 'tanjiro_2', 'rengoku', 'rengoku_1', 'yoriichi', 'yoriichi_1'
+]);
 const SHINY_HUES = {
   rukia: 194, uryu: 46, ichigo: 350, byakuya: 48, aizen: 274,
   sakura: 337, kakashi: 47, naruto: 42, sasuke: 224, madara: 42,
@@ -37,6 +45,15 @@ function getOrLoadPng(key) {
   const img = new Image();
   img.src = `assets/sprites/characters/${key}.png`;
   pngCache.set(key, img);
+  return img;
+}
+
+function getOrLoadShinyPng(key) {
+  if (!key || !SHINY_SPRITES.has(key) || typeof Image === 'undefined') return null;
+  if (shinyPngCache.has(key)) return shinyPngCache.get(key);
+  const img = new Image();
+  img.src = `assets/sprites/shiny/${key}.png`;
+  shinyPngCache.set(key, img);
   return img;
 }
 
@@ -167,6 +184,23 @@ function makeShinySprite(base, appearance, animState, frame, sourceMode) {
 // Detailed character sprite with an optional per-unit shiny palette.
 export function getUnitSpriteCanvas(appearance, animState = 'idle', frame = 0) {
   if (!appearance?.shiny) return getBaseUnitSpriteCanvas(appearance, animState, frame);
+  const shinyKey = appearance.evoFormId && SHINY_SPRITES.has(appearance.evoFormId)
+    ? appearance.evoFormId
+    : appearance.unitId;
+  const shinyImage = getOrLoadShinyPng(shinyKey);
+  if (shinyImage?.complete && shinyImage.naturalWidth > 0) {
+    const key = `shiny-model:${shinyKey}:${animState}:${frame % 2}`;
+    if (spriteCache.has(key)) return spriteCache.get(key);
+    const { canvas, ctx } = createOffscreen(64, 64);
+    const scale = Math.min(64 / shinyImage.naturalWidth, 64 / shinyImage.naturalHeight);
+    const width = Math.max(1, Math.round(shinyImage.naturalWidth * scale));
+    const height = Math.max(1, Math.round(shinyImage.naturalHeight * scale));
+    const bobY = animState === 'idle' && frame % 2 ? 1 : 0;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(shinyImage, Math.round((64 - width) / 2), Math.round((64 - height) / 2) + bobY, width, height);
+    spriteCache.set(key, canvas);
+    return canvas;
+  }
   const baseAppearance = { ...appearance, shiny: false };
   const base = getBaseUnitSpriteCanvas(baseAppearance, animState, frame);
   const pngKey = resolvePngKey(appearance);
@@ -704,6 +738,14 @@ export function paintUnitCanvas(targetCanvas, appearance, animState = 'idle', fr
   const pngImg = pngKey ? getOrLoadPng(pngKey) : null;
   if (pngImg && !pngImg.complete) {
     pngImg.addEventListener('load', drawNow, { once: true });
+  }
+
+  if (appearance?.shiny) {
+    const shinyKey = appearance.evoFormId && SHINY_SPRITES.has(appearance.evoFormId)
+      ? appearance.evoFormId
+      : appearance.unitId;
+    const shinyImg = getOrLoadShinyPng(shinyKey);
+    if (shinyImg && !shinyImg.complete) shinyImg.addEventListener('load', drawNow, { once: true });
   }
 }
 

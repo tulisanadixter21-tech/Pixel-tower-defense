@@ -7,6 +7,7 @@ import { renderHomePage } from './pages/home.js';
 import { renderPlayPage } from './pages/play.js';
 import { renderLoadoutPage } from './pages/loadout.js';
 import { renderCollectionPage } from './pages/collection.js';
+import { renderSummonPage } from './pages/summon.js';
 import { renderEvolutionPage } from './pages/evolution.js';
 import { renderInventoryPage } from './pages/inventory.js';
 import { renderBattlePage, cleanupBattle } from './pages/battle.js';
@@ -18,6 +19,7 @@ const PAGES = {
   home: { elId: 'page-home', headingId: 'home-heading', render: renderHomePage },
   play: { elId: 'page-play', headingId: 'play-heading', render: renderPlayPage },
   loadout: { elId: 'page-loadout', headingId: 'loadout-heading', render: renderLoadoutPage },
+  summon: { elId: 'page-summon', headingId: 'summon-heading', render: renderSummonPage },
   collection: { elId: 'page-collection', headingId: 'collection-heading', render: renderCollectionPage },
   evolution: { elId: 'page-evolution', headingId: 'evolution-heading', render: renderEvolutionPage },
   inventory: { elId: 'page-inventory', headingId: 'inventory-heading', render: renderInventoryPage },
@@ -147,6 +149,17 @@ function openSettingsModal() {
       <button type="button" id="set-reset-keybinds" class="btn btn-secondary btn-sm">Restore Default Keys</button>
     </section>
 
+    <section class="settings-keybinds">
+      <div>
+        <h2>Quality of Life</h2>
+        <p class="muted">Start every new battle at the maximum 5× speed.</p>
+      </div>
+      <label class="flex-row" for="set-auto-max-speed" style="justify-content:space-between;">
+        <span>Auto max battle speed</span>
+        <input type="checkbox" id="set-auto-max-speed" ${state.settings?.autoMaxSpeed ? 'checked' : ''}>
+      </label>
+    </section>
+
     <div style="display:flex; flex-direction:column; gap:0.55rem;">
       <button type="button" id="set-manual-save" class="btn btn-primary">Save Progress Now</button>
       <button type="button" id="set-export" class="btn btn-secondary">Copy Save JSON to Clipboard</button>
@@ -188,6 +201,12 @@ function openSettingsModal() {
     state.keybinds.cancelPlacement = 'Escape';
     save();
     openSettingsModal();
+  });
+
+  body.querySelector('#set-auto-max-speed')?.addEventListener('change', (event) => {
+    state.settings = { ...(state.settings || {}), autoMaxSpeed: event.currentTarget.checked };
+    save();
+    toast(`Auto max battle speed ${event.currentTarget.checked ? 'enabled' : 'disabled'}.`, 'success');
   });
 
   body.querySelector('#set-save-name')?.addEventListener('click', () => {

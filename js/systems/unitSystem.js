@@ -5,7 +5,8 @@ import { audio } from '../core/audio.js';
 
 function getEvolutionPath(unitId, formId) {
   if (!formId) return [];
-  const forms = EVOLUTIONS[unitId] || [];
+  const baseUnitId = parseVariantId(unitId).unitId;
+  const forms = EVOLUTIONS[baseUnitId] || [];
   const byId = new Map(forms.map(form => [form.formId, form]));
   const path = [];
   let form = byId.get(formId);
@@ -48,6 +49,53 @@ const EVOLUTION_SIGNATURES = {
   rengoku: { type: 'areaBurst', signature: 'Flame Breathing: Rengoku', status: 'burn' },
   yoriichi: { type: 'extraStrike', signature: 'Sun Breathing: Thirteenth Form', status: 'burn' }
 };
+
+const MAX_DUPE_LEVEL = 5;
+const DUPE_DAMAGE_PER_LEVEL = 0.1;
+const DUPE_VALUE_PER_LEVEL = 0.05;
+const MAX_DUPE_PASSIVES = {
+  rukia: { name: 'Hakka no Togame', desc: 'Her Bankai releases a freezing field. Every 5 attacks, a wide ice burst damages and slows enemies.', type: 'controlBurst', signature: 'Hakka no Togame', status: 'slow', every: 5, mult: 1.05, radius: 106 },
+  uryu: { name: 'Licht Regen', desc: 'A Quincy arrow barrage rains across the field. Every 5 attacks, his shot chains to 5 extra enemies.', type: 'chainPulse', signature: 'Licht Regen', status: 'armorBreak', every: 5, mult: 0.72, count: 5 },
+  ichigo: { name: 'Getsuga Jujisho', desc: 'Ichigo crosses two Getsuga Tensho slashes. Every 4 attacks, he fires 2 extra heavy strikes.', type: 'extraStrike', signature: 'Getsuga Jujisho', status: 'bleed', every: 4, mult: 0.75, count: 2 },
+  byakuya: { name: 'Senbonzakura Kageyoshi', desc: 'A field of countless blades sweeps the area. Every 5 attacks, a petal storm strikes nearby enemies.', type: 'areaBurst', signature: 'Senbonzakura Kageyoshi', status: 'bleed', every: 5, mult: 0.88, radius: 106 },
+  aizen: { name: 'Complete Hypnosis', desc: 'Kyoka Suigetsu disorients every enemy in range. Every 6 attacks, an illusion pulse damages and slows them.', type: 'controlBurst', signature: 'Kyoka Suigetsu', status: 'slow', every: 6, mult: 0.82, radius: 114 },
+  sakura: { name: 'Creation Rebirth', desc: 'Sakura draws on her stored chakra to rally nearby allies, increasing their damage and attack speed.', type: 'supportPulse', status: 'none', dmgBonus: 0.14, spdBonus: 0.08 },
+  kakashi: { name: 'Kamui Raikiri', desc: 'Kakashi warps his lightning blade through space. Every 5 attacks, a focused Kamui strike hits a target hard.', type: 'extraStrike', signature: 'Kamui Raikiri', status: 'armorBreak', every: 5, mult: 1.25, count: 1 },
+  naruto: { name: 'Six Paths: Ultra-Big Ball Rasenshuriken', desc: 'A shadow-clone assisted Rasenshuriken detonates in a wide area every 5 attacks.', type: 'areaBurst', signature: 'Six Paths Rasenshuriken', status: 'burn', every: 5, mult: 1.0, radius: 112 },
+  sasuke: { name: 'Amaterasu: Kagutsuchi', desc: 'Black flames spread between enemies. Every 5 attacks, Sasuke chains an Amaterasu strike to 5 targets.', type: 'chainPulse', signature: 'Amaterasu', status: 'burn', every: 5, mult: 0.76, count: 5 },
+  madara: { name: 'Tengai Shinsei', desc: 'Madara calls down a meteor. Every 6 attacks, it crashes into a large area for heavy damage.', type: 'areaBurst', signature: 'Tengai Shinsei', status: 'burn', every: 6, mult: 1.35, radius: 124 },
+  nobara: { name: 'Resonance', desc: 'A straw-doll link sends cursed damage through the target. Every 4 attacks, nearby enemies suffer a resonance burst.', type: 'dotBurst', signature: 'Resonance', status: 'bleed', every: 4, mult: 0.78, radius: 94 },
+  yuji: { name: 'Black Flash', desc: 'Yuji lands a perfectly timed Black Flash. Every 4 attacks, he adds 2 powerful follow-up blows.', type: 'extraStrike', signature: 'Black Flash', status: 'bleed', every: 4, mult: 0.68, count: 2 },
+  megumi: { name: 'Chimera Shadow Garden', desc: 'Megumi floods the area with his incomplete domain. Every 6 attacks, a shadow burst damages and slows enemies.', type: 'controlBurst', signature: 'Chimera Shadow Garden', status: 'slow', every: 6, mult: 0.92, radius: 108 },
+  gojo: { name: 'Unlimited Void', desc: 'Gojo overwhelms nearby enemies with boundless information. Every 6 attacks, a domain pulse damages and slows them.', type: 'controlBurst', signature: 'Unlimited Void', status: 'slow', every: 6, mult: 0.95, radius: 118 },
+  sukuna: { name: 'Malevolent Shrine', desc: 'Sukuna’s open domain repeatedly cleaves its victims. Every 5 attacks, a wide slash burst hits nearby enemies.', type: 'areaBurst', signature: 'Malevolent Shrine Cleave', status: 'bleed', every: 5, mult: 1.1, radius: 116 },
+  nami: { name: 'Zeus: Thunderbolt Tempo', desc: 'Nami commands Zeus to send lightning through the enemy line. Every 5 attacks, lightning chains to 5 targets.', type: 'chainPulse', signature: 'Zeus Thunderbolt', status: 'burn', every: 5, mult: 0.7, count: 5 },
+  zoro: { name: 'Asura: Ichibugin', desc: 'Zoro’s Asura technique unleashes a sudden multi-blade assault. Every 4 attacks, he adds 3 strikes.', type: 'extraStrike', signature: 'Asura', status: 'bleed', every: 4, mult: 0.62, count: 3 },
+  luffy: { name: 'Bajrang Gun', desc: 'Luffy forms an enormous Haki-coated fist. Every 6 attacks, it crashes down in a huge area.', type: 'areaBurst', signature: 'Bajrang Gun', status: 'none', every: 6, mult: 1.35, radius: 128 },
+  law: { name: 'Gamma Knife', desc: 'Inside ROOM, Law strikes with a Gamma Knife that disrupts the target from within. Every 5 attacks, it hits nearby foes.', type: 'dotBurst', signature: 'Gamma Knife', status: 'armorBreak', every: 5, mult: 0.88, radius: 92 },
+  kaido: { name: 'Bolo Breath', desc: 'Kaido unleashes a devastating dragon breath. Every 5 attacks, a wide blast burns enemies in its path.', type: 'areaBurst', signature: 'Bolo Breath', status: 'burn', every: 5, mult: 1.05, radius: 118 },
+  shinobu: { name: 'Dance of the Centipede: Hundred-Legged Zigzag', desc: 'Shinobu darts through the enemy line with a rapid poison thrust every 5 attacks.', type: 'chainPulse', signature: 'Hundred-Legged Zigzag', status: 'poison', every: 5, mult: 0.62, count: 4 },
+  zenitsu: { name: 'Thunderclap and Flash: Godlike Speed', desc: 'Zenitsu blurs between enemies. Every 5 attacks, his lightning strike chains through 5 targets.', type: 'chainPulse', signature: 'Godlike Speed', status: 'slow', every: 5, mult: 0.78, count: 5 },
+  tanjiro: { name: 'Sun Halo Dragon Head Dance', desc: 'Tanjiro’s flowing Sun Breathing forms a blazing dragon. Every 5 attacks, it sweeps nearby enemies.', type: 'areaBurst', signature: 'Sun Halo Dragon Head Dance', status: 'burn', every: 5, mult: 0.92, radius: 108 },
+  rengoku: { name: 'Ninth Form: Rengoku', desc: 'Rengoku charges with a blazing Ninth Form. Every 5 attacks, he adds a powerful flame strike.', type: 'extraStrike', signature: 'Rengoku', status: 'burn', every: 5, mult: 1.1, count: 1 },
+  yoriichi: { name: 'Thirteenth Form', desc: 'Yoriichi links all twelve Sun Breathing forms into one sequence. Every 6 attacks, he unleashes 4 extra strikes.', type: 'extraStrike', signature: 'Thirteenth Form', status: 'burn', every: 6, mult: 0.72, count: 4 }
+};
+
+function parseVariantId(variantId) {
+  const shiny = String(variantId || '').endsWith('::shiny');
+  return { unitId: shiny ? String(variantId).slice(0, -7) : variantId, shiny };
+}
+
+function makeMaxDupePassive(unitId) {
+  const config = MAX_DUPE_PASSIVES[unitId];
+  if (!config) return null;
+  const { name, desc, ...effect } = config;
+  effect.rarityOrder = 3;
+  effect.radius ??= 104;
+  effect.count ??= 1;
+  effect.isMaxDupe = true;
+  return { id: `dupe5_${unitId}`, name, desc, effects: [effect] };
+}
 
 function makeEvolutionPassive(base, form) {
   const rarityOrder = RARITIES[form.newRarity]?.order || 1;
@@ -137,22 +185,100 @@ export const unitSystem = {
       id: unitId,
       level,
       evoForm: this.getAutomaticGodForm(unitId),
+      normalOwned: true,
+      shinyOwned: false,
+      dupes: 0,
+      shinyDupes: 0,
       obtainedAt: Date.now()
     };
   },
 
+  getVariantId(unitId, shiny = false) {
+    return shiny ? `${unitId}::shiny` : unitId;
+  },
+
+  getBaseUnitId(variantId) {
+    return parseVariantId(variantId).unitId;
+  },
+
+  getVariant(variantId) {
+    return parseVariantId(variantId);
+  },
+
+  hasVariant(state, variantId) {
+    const { unitId, shiny } = parseVariantId(variantId);
+    const owned = state.ownedUnits[unitId];
+    if (!owned) return false;
+    return shiny ? Boolean(owned.shinyOwned || owned.shiny) : owned.normalOwned !== false;
+  },
+
+  getOwnedVariants(state, unitId) {
+    const owned = state.ownedUnits[unitId];
+    if (!owned) return [];
+    const ids = [];
+    if (owned.normalOwned !== false) ids.push(unitId);
+    if (owned.shinyOwned || owned.shiny) ids.push(`${unitId}::shiny`);
+    return ids;
+  },
+
+  getPreferredVariantId(state, unitId) {
+    const variants = this.getOwnedVariants(state, unitId);
+    return variants[0] || unitId;
+  },
+
+  acquireCopy(state, unitId, shiny = false, source = null) {
+    const variantId = this.getVariantId(unitId, shiny);
+    if (!state.ownedUnits[unitId]) {
+      const owned = this.createOwnedRecord(unitId);
+      owned.normalOwned = !shiny;
+      owned.shinyOwned = shiny;
+      if (shiny) {
+        owned.shinySource = source;
+        owned.shinyEvoForm = owned.evoForm;
+      }
+      state.ownedUnits[unitId] = owned;
+      return { isNewUnit: true, isNewVariant: true, dupeLevel: 0, variantId };
+    }
+
+    const owned = state.ownedUnits[unitId];
+    if (shiny && !owned.shinyOwned) {
+      owned.shinyOwned = true;
+      owned.shinySource = source;
+      owned.shinyDupes = 0;
+      owned.shinyEvoForm = owned.evoForm || null;
+      return { isNewUnit: false, isNewVariant: true, dupeLevel: 0, variantId };
+    }
+    if (!shiny && owned.normalOwned === false) {
+      owned.normalOwned = true;
+      owned.dupes = 0;
+      return { isNewUnit: false, isNewVariant: true, dupeLevel: 0, variantId };
+    }
+
+    const field = shiny ? 'shinyDupes' : 'dupes';
+    const previousDupeLevel = Math.min(MAX_DUPE_LEVEL, Math.max(0, Number(owned[field]) || 0));
+    owned[field] = Math.min(MAX_DUPE_LEVEL, previousDupeLevel + 1);
+    return { isNewUnit: false, isNewVariant: false, dupeLevel: owned[field], dupeAdded: owned[field] > previousDupeLevel, variantId };
+  },
+
   getEvolutionForm(unitId, formId) {
     if (!formId) return null;
-    const list = EVOLUTIONS[unitId] || [];
+    const list = EVOLUTIONS[parseVariantId(unitId).unitId] || [];
     return list.find(e => e.formId === formId) || null;
   },
 
   getEffectiveUnit(state, unitId) {
-    const base = UNITS[unitId];
+    const { unitId: baseUnitId, shiny: isShiny } = parseVariantId(unitId);
+    const base = UNITS[baseUnitId];
     if (!base) return null;
-    const owned = state.ownedUnits[unitId];
+    const rootOwned = state.ownedUnits[baseUnitId];
+    if (isShiny && rootOwned && !(rootOwned.shinyOwned || rootOwned.shiny)) return null;
+    if (!isShiny && rootOwned?.normalOwned === false) return null;
+    const owned = rootOwned;
+    const dupeLevel = Math.min(MAX_DUPE_LEVEL, Math.max(0, Number(isShiny ? owned?.shinyDupes : owned?.dupes) || 0));
     const level = owned ? owned.level : 1;
-    const evoFormId = owned ? owned.evoForm : null;
+    const evoFormId = owned
+      ? (isShiny && owned.shinyEvoForm !== undefined ? owned.shinyEvoForm : owned.evoForm)
+      : null;
     const evo = this.getEvolutionForm(unitId, evoFormId);
     const evolutionPath = getEvolutionPath(unitId, evoFormId);
 
@@ -172,9 +298,10 @@ export const unitSystem = {
     const appearance = {
       ...base.appearance,
       ...evolutionPath.reduce((merged, form) => ({ ...merged, ...(form.appearanceOverride || {}) }), {}),
-      unitId,
+      unitId: baseUnitId,
       evoFormId,
-      shiny: Boolean(owned?.shiny)
+      shiny: isShiny,
+      shinyVariant: isShiny
     };
     const rarityAbilityScale = evo ? 1 + Math.max(0, rarityCfg.order - 1) * 0.08 : 1;
     const ability = evo
@@ -191,15 +318,27 @@ export const unitSystem = {
 
     // God rarity is limited to one placement and attacks slowly, so give it a
     // clear damage reward that applies to base and evolved God units alike.
-    const damage = Math.round(base.damage * boosts.damage * levelMult * (rarityCfg.damageMult || 1));
+    const damage = Math.round(base.damage * boosts.damage * levelMult * (rarityCfg.damageMult || 1) * (1 + dupeLevel * DUPE_DAMAGE_PER_LEVEL));
     const rawAttackInterval = base.attackSpeed * boosts.attackSpeed * (rarityCfg.attackIntervalMult || 1);
     const attackSpeed = Number(Math.min(12, Math.max(rarity === 'God' ? 5 : 0.5, rawAttackInterval)).toFixed(2));
     const range = Math.round(base.range * boosts.range);
     const dps = Math.round(damage / Math.max(0.25, attackSpeed));
+    const maxDupePassive = dupeLevel >= MAX_DUPE_LEVEL ? makeMaxDupePassive(baseUnitId) : null;
+    const dupeValueMultiplier = 1 + dupeLevel * DUPE_VALUE_PER_LEVEL;
+    const unitValue = Math.round(base.cost * dupeValueMultiplier);
 
     return {
       ...base,
+      id: isShiny ? `${baseUnitId}::shiny` : baseUnitId,
+      baseUnitId,
+      variantId: isShiny ? `${baseUnitId}::shiny` : baseUnitId,
+      isShiny,
       owned: Boolean(owned),
+      dupeLevel,
+      maxDupeLevel: MAX_DUPE_LEVEL,
+      dupeDamageBonus: dupeLevel * DUPE_DAMAGE_PER_LEVEL,
+      dupeValueMultiplier,
+      unitValue,
       level,
       evoFormId,
       displayName: evo ? evo.name : base.name,
@@ -222,7 +361,7 @@ export const unitSystem = {
       incomePerWave: (base.incomePerWave || 0) + boosts.incomeBonus,
       ability,
       passive: base.passive || passives[0] || null,
-      passives,
+      passives: maxDupePassive ? [...passives, maxDupePassive] : passives,
       statusEffects,
       appearance
     };
@@ -236,7 +375,8 @@ export const unitSystem = {
   },
 
   levelUpUnit(state, unitId) {
-    const owned = state.ownedUnits[unitId];
+    const { unitId: baseUnitId } = parseVariantId(unitId);
+    const owned = state.ownedUnits[baseUnitId];
     if (!owned) return { ok: false, reason: 'Unit not owned.' };
     if (owned.level >= 50) return { ok: false, reason: 'Max level (50) reached.' };
     const cost = this.getLevelUpCost(owned.level);
@@ -261,7 +401,7 @@ export const unitSystem = {
   },
 
   equipUnit(state, unitId, targetSlot = null) {
-    if (!state.ownedUnits[unitId]) return { ok: false, reason: 'Unit not owned.' };
+    if (!this.hasVariant(state, unitId)) return { ok: false, reason: 'Unit not owned.' };
     const loadout = this.getActiveLoadout(state);
     const existingIdx = loadout.slots.indexOf(unitId);
     if (existingIdx !== -1) {

@@ -107,19 +107,19 @@ export function renderPlayPage(container, ctx, params = {}) {
   const raidShopHtml = selectedMode === 'raid' ? `
     <section class="panel">
       <div class="flex-between" style="margin-bottom:0.65rem;">
-        <div class="panel-title" style="margin:0;">Raid Token Exchange (Tokens: ${state.raidTokens})</div>
+        <div class="panel-title" style="margin:0;"><img class="currency-inline-icon" src="assets/icons/raid-token.png" alt="" aria-hidden="true"> Raid Token Exchange (${state.raidTokens})</div>
         <span class="muted" style="font-size:0.82rem;">Guaranteed unlock path &bull; ${Math.round(unitSystem.shinyRates.raid * 100)}% shiny chance per unit claim</span>
       </div>
       <div class="grid-cards">
         ${['aizen', 'kaido', 'madara', 'sukuna'].map(uid => {
           const u = UNITS[uid];
-          const displayUnit = unitSystem.getEffectiveUnit(state, uid);
+          const displayUnit = unitSystem.getEffectiveUnit(state, unitSystem.getPreferredVariantId(state, uid));
           const cost = u.baseRarity === 'God' ? 320 : u.baseRarity === 'Secret' ? 260 : 200;
-          const owned = Boolean(state.ownedUnits[uid]);
+          const owned = unitSystem.getOwnedVariants(state, uid).length > 0;
           return `
             <div class="unit-card" data-rarity="${u.baseRarity}">
               <div class="unit-sprite-box raid-unit-sprite-box">
-                <canvas class="pixel-canvas js-raid-sprite" data-unit="${uid}" width="72" height="72"></canvas>
+                <canvas class="pixel-canvas js-raid-sprite" data-unit="${displayUnit.variantId}" width="72" height="72"></canvas>
               </div>
               <div class="unit-card-name">${displayUnit.displayName}</div>
               <div class="unit-card-meta">
@@ -224,8 +224,8 @@ export function renderPlayPage(container, ctx, params = {}) {
       if (res.ok) {
         save();
         toast(res.shinyFound
-          ? `✨ SHINY ${res.unit.name}! Cosmetic variant unlocked!`
-          : res.isNew ? `Unlocked Raid Unit: ${res.unit.name}!` : `Obtained +${res.fragments} ${res.unit.name} Fragments!`, 'success');
+          ? res.isNew ? `✨ SHINY ${res.unit.name} copy unlocked! Its dupes track separately.` : `✨ SHINY ${res.unit.name} reached Dupe ${res.dupeLevel}/5!`
+          : res.isNew ? `Unlocked Raid Unit: ${res.unit.name}!` : `Obtained ${res.unit.name} Dupe ${res.dupeLevel}/5 (+${res.fragments} Fragments).`, 'success');
         renderPlayPage(container, ctx);
       } else {
         toast(res.reason, 'warn');

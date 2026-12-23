@@ -8,17 +8,19 @@ import { paintUnitCanvas, paintMaterialCanvas } from '../core/spriteEngine.js';
 let selectedUnitId = 'ichigo';
 
 export function renderEvolutionPage(container, ctx, params = {}) {
-  if (params.unitId) selectedUnitId = params.unitId;
   const { state, save, toast, navigate } = ctx;
+  if (params.unitId) selectedUnitId = String(params.unitId);
 
-  if (!state.ownedUnits[selectedUnitId]) {
-    const firstOwned = Object.keys(state.ownedUnits)[0];
+  if (!unitSystem.hasVariant(state, selectedUnitId)) {
+    const firstOwned = UNIT_LIST.flatMap(base => unitSystem.getOwnedVariants(state, base.id))[0];
     if (firstOwned) selectedUnitId = firstOwned;
   }
 
+  const baseUnitId = unitSystem.getBaseUnitId(selectedUnitId);
+  const isShiny = unitSystem.getVariant(selectedUnitId).shiny;
   const currentUnit = unitSystem.getEffectiveUnit(state, selectedUnitId);
   const availableEvos = evolutionSystem.getAvailableEvolutions(state, selectedUnitId);
-  const allPaths = evolutionSystem.getAllPathsForUnit(selectedUnitId);
+  const allPaths = evolutionSystem.getAllPathsForUnit(baseUnitId);
   const treeForms = new Map(allPaths.map(form => [form.formId, form]));
   const getDepth = (form, seen = new Set()) => {
     if (!form.fromForm || !treeForms.has(form.fromForm) || seen.has(form.formId)) return 1;
@@ -31,6 +33,18 @@ export function renderEvolutionPage(container, ctx, params = {}) {
       allPaths.filter(form => getDepth(form) === idx + 1)
     ).filter(level => level.length)
   ];
+  const getPreviewUnit = (formId) => {
+    const previewOwned = {
+      ...(state.ownedUnits[baseUnitId] || {}),
+      id: baseUnitId,
+      level: currentUnit.level,
+      normalOwned: true,
+      shinyOwned: isShiny || Boolean(state.ownedUnits[baseUnitId]?.shinyOwned),
+      evoForm: isShiny ? state.ownedUnits[baseUnitId]?.evoForm : formId,
+      shinyEvoForm: isShiny ? formId : state.ownedUnits[baseUnitId]?.shinyEvoForm
+    };
+    return unitSystem.getEffectiveUnit({ ...state, ownedUnits: { [baseUnitId]: previewOwned } }, selectedUnitId);
+  };
 
   container.innerHTML = `
     <div class="page-header">
@@ -42,18 +56,18 @@ export function renderEvolutionPage(container, ctx, params = {}) {
 
     <div class="evo-layout">
       <aside class="panel" style="max-height:70dvh; overflow-y:auto;">
-        <div class="panel-title">Select Hero (${Object.keys(state.ownedUnits).length} Owned)</div>
+        <div class="panel-title">Select Hero (${UNIT_LIST.flatMap(base => unitSystem.getOwnedVariants(state, base.id)).length} Copies)</div>
         <div style="display:flex; flex-direction:column; gap:0.45rem;">
-          ${UNIT_LIST.filter(u => state.ownedUnits[u.id]).map(base => {
-            const eff = unitSystem.getEffectiveUnit(state, base.id);
-            const nexts = evolutionSystem.getAvailableEvolutions(state, base.id);
-            const ready = nexts.some(n => evolutionSystem.checkRequirements(state, base.id, n.formId).canEvolve);
+          ${UNIT_LIST.flatMap(base => unitSystem.getOwnedVariants(state, base.id).map(variantId => ({ base, variantId }))).map(({ base, variantId }) => {
+            const eff = unitSystem.getEffectiveUnit(state, variantId);
+            const nexts = evolutionSystem.getAvailableEvolutions(state, variantId);
+            const ready = nexts.some(n => evolutionSystem.checkRequirements(state, variantId, n.formId).canEvolve);
             return `
-              <button type="button" class="mat-row ${base.id === selectedUnitId ? 'btn-primary' : ''}" data-pick-unit="${base.id}" style="width:100%; text-align:left;">
+              <button type="button" class="mat-row ${variantId === selectedUnitId ? 'btn-primary' : ''}" data-pick-unit="${variantId}" style="width:100%; text-align:left;">
                 <div class="flex-row">
-                  <canvas class="pixel-canvas js-evo-list-sprite" data-unit="${base.id}" width="32" height="32"></canvas>
+                  <canvas class="pixel-canvas js-evo-list-sprite" data-unit="${eff.variantId}" width="32" height="32"></canvas>
                   <div>
-                    <div style="font-weight:700; font-size:0.85rem;">${eff.displayName}</div>
+                    <div style="font-weight:700; font-size:0.85rem;">${eff.displayName}${eff.isShiny ? ' ✨ SHINY' : ''}</div>
                     <div class="muted" style="font-size:0.72rem;">${eff.rarity} &bull; ${nexts.length ? `${nexts.length} Next` : 'Max Form'}</div>
                   </div>
                 </div>
@@ -75,17 +89,8 @@ export function renderEvolutionPage(container, ctx, params = {}) {
           </div>
         ` : availableEvos.map((evo, branchIdx) => {
           const req = evolutionSystem.checkRequirements(state, selectedUnitId, evo.formId);
-          const nextDmg = Math.round(currentUnit.baseDamage || currentUnit.damage * (evo.statBoost.damage || 1));
-          const previewBaseDmg = Math.round(
-            unitSystem.getEffectiveUnit({ ...state, ownedUnits: { [selectedUnitId]: { id: selectedUnitId, level: currentUnit.level, evoForm: evo.formId } } }, selectedUnitId).damage
-          );
-          const previewObj = unitSystem.getEffectiveUnit({
-            ...state,
-            ownedUnits: { [selectedUnitId]: { id: selectedUnitId, level: currentUnit.level, evoForm: evo.formId } }
-          }, selectedUnitId);
+          const previewObj = getPreviewUnit(evo.formId);
           const newPassive = previewObj.passives?.[previewObj.passives.length - 1];
-          void nextDmg;
-          void previewBaseDmg;
 
           return `
             <div class="panel" style="background:var(--bg-inset); border-color:var(--border-bright);">
@@ -204,22 +209,14 @@ export function renderEvolutionPage(container, ctx, params = {}) {
   if (curCanvas) paintUnitCanvas(curCanvas, currentUnit.appearance, 'ability', 0);
 
   container.querySelectorAll('.js-evo-preview').forEach(c => {
-    const uid = c.dataset.unit;
     const fid = c.dataset.form || null;
-    const preview = unitSystem.getEffectiveUnit({
-      ...state,
-      ownedUnits: { [uid]: { id: uid, level: currentUnit.level, evoForm: fid } }
-    }, uid);
+    const preview = getPreviewUnit(fid);
     if (preview) paintUnitCanvas(c, preview.appearance, fid ? 'ability' : 'idle', 0);
   });
 
   container.querySelectorAll('.js-evo-tree-sprite').forEach(c => {
-    const uid = c.dataset.unit;
     const fid = c.dataset.form || null;
-    const preview = unitSystem.getEffectiveUnit({
-      ...state,
-      ownedUnits: { [uid]: { id: uid, level: currentUnit.level, evoForm: fid } }
-    }, uid);
+    const preview = getPreviewUnit(fid);
     if (preview) paintUnitCanvas(c, preview.appearance, fid ? 'ability' : 'idle', 0);
   });
 
@@ -245,7 +242,7 @@ export function renderEvolutionPage(container, ctx, params = {}) {
       const res = evolutionSystem.evolveUnit(state, selectedUnitId, btn.dataset.form);
       if (res.ok) {
         save();
-        toast(`Evolved into ${res.evo.name} (${res.evo.newRarity})!`, 'success');
+        toast(`${isShiny ? 'Shiny copy evolved' : 'Evolved'} into ${res.evo.name} (${res.evo.newRarity})!`, 'success');
         renderEvolutionPage(container, ctx);
       } else {
         toast(res.reason, 'warn');

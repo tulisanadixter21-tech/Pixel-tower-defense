@@ -27,7 +27,7 @@ export const MAP_THEMES = {
     ground: '#1a281d', groundAlt: '#213224', path: '#544232', pathEdge: '#785e46', decor: '#fb923c', motif: 'chakra', name: 'Shinobi Valley'
   },
   domain_curses: {
-    ground: '#171326', groundAlt: '#1f1933', path: '#2d2645', pathEdge: '#584785', decor: '#a855f7', motif: 'cursed', name: 'Shibuya Station'
+    ground: '#171326', groundAlt: '#1f1933', path: '#2d2645', pathEdge: '#584785', decor: '#a855f7', motif: 'city', name: 'Shibuya Cursed District'
   },
   grand_pirates: {
     ground: '#142636', groundAlt: '#182f42', path: '#5c462e', pathEdge: '#856542', decor: '#facc15', motif: 'ocean', name: 'Onigashima Harbor'

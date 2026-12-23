@@ -21,16 +21,16 @@ export function renderInventoryPage(container, ctx) {
 
     <div class="grid-3">
       <div class="panel">
-        <span class="muted">Coins</span>
-        <h2 class="mono" style="color:var(--accent-gold); font-size:1.5rem;">${state.coins.toLocaleString()}</h2>
+        <span class="muted"><img class="currency-inline-icon" src="assets/icons/coin.png" alt="" aria-hidden="true"> Coins</span>
+        <h2 class="mono currency-value-row" style="color:var(--accent-gold); font-size:1.5rem;"><img class="currency-icon currency-icon-lg" src="assets/icons/coin.png" alt="" aria-hidden="true">${state.coins.toLocaleString()}</h2>
       </div>
       <div class="panel">
-        <span class="muted">Gems (Summon)</span>
-        <h2 class="mono" style="color:var(--accent-cyan); font-size:1.5rem;">${state.gems.toLocaleString()}</h2>
+        <span class="muted"><img class="currency-inline-icon" src="assets/icons/gem.png" alt="" aria-hidden="true"> Gems (Summon)</span>
+        <h2 class="mono currency-value-row" style="color:var(--accent-cyan); font-size:1.5rem;"><img class="currency-icon currency-icon-lg" src="assets/icons/gem.png" alt="" aria-hidden="true">${state.gems.toLocaleString()}</h2>
       </div>
       <div class="panel">
-        <span class="muted">Raid Tokens / Unit EXP</span>
-        <h2 class="mono" style="color:#fda4af; font-size:1.5rem;">${state.raidTokens} / ${state.unitExp}</h2>
+        <span class="muted"><img class="currency-inline-icon" src="assets/icons/raid-token.png" alt="" aria-hidden="true"> Raid Tokens / Unit EXP</span>
+        <h2 class="mono currency-value-row" style="color:#fda4af; font-size:1.5rem;"><img class="currency-icon currency-icon-lg" src="assets/icons/raid-token.png" alt="" aria-hidden="true">${state.raidTokens} <span style="color:var(--text-muted);">/ ${state.unitExp} EXP</span></h2>
       </div>
     </div>
 

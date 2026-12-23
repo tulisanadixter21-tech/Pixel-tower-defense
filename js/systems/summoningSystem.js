@@ -27,6 +27,13 @@ export const BANNERS = [
 ];
 
 const SUMMONABLE_UNITS = UNIT_LIST.filter(u => u.obtainable === 'summon');
+export const MAX_SUMMON_BATCH = 100;
+
+export function getSummonCost(banner, count) {
+  const packsOfTen = Math.floor(count / 10);
+  const singles = count % 10;
+  return packsOfTen * banner.costMulti + singles * banner.costSingle;
+}
 
 function pickRarity(rates, pity) {
   // Pity guarantees: 20 -> Legendary+, 55 -> Mythic/God
@@ -65,7 +72,10 @@ function pickUnitForRarity(rarity, banner) {
 export const summoningSystem = {
   summon(state, bannerId, count = 1) {
     const banner = BANNERS.find(b => b.id === bannerId) || BANNERS[0];
-    const cost = count === 10 ? banner.costMulti : banner.costSingle * count;
+    if (!Number.isInteger(count) || count < 1 || count > MAX_SUMMON_BATCH) {
+      return { ok: false, reason: `Choose between 1 and ${MAX_SUMMON_BATCH} summons per batch.` };
+    }
+    const cost = getSummonCost(banner, count);
     if (state.gems < cost) {
       return { ok: false, reason: `Need ${cost} Gems.` };
     }
@@ -77,7 +87,6 @@ export const summoningSystem = {
     for (let i = 0; i < count; i++) {
       const rarity = pickRarity(banner.rates, state.pity);
       const unit = pickUnitForRarity(rarity, banner);
-      const isNew = !state.ownedUnits[unit.id];
 
       // Update pity counters
       if (rarity === 'Mythic' || rarity === 'God' || rarity === 'Secret') {
@@ -91,33 +100,21 @@ export const summoningSystem = {
         state.pity.mythic += 1;
       }
 
-      let dupFragments = 0;
-      if (isNew) {
-        state.ownedUnits[unit.id] = unitSystem.createOwnedRecord(unit.id);
-      } else {
-        const automaticGodForm = unitSystem.getAutomaticGodForm(unit.id);
-        if (automaticGodForm && !state.ownedUnits[unit.id].evoForm) {
-          state.ownedUnits[unit.id].evoForm = automaticGodForm;
-        }
-        dupFragments = RARITIES[unit.baseRarity]?.dupFragments || 10;
-        inventorySystem.addItem(state, getFragmentId(unit.id), dupFragments);
-      }
-
-      const ownedUnit = state.ownedUnits[unit.id];
-      const shinyFound = !ownedUnit.shiny && unitSystem.rollShiny('summon');
-      if (shinyFound) {
-        ownedUnit.shiny = true;
-        ownedUnit.shinySource = 'summon';
-      }
+      const shinyFound = unitSystem.rollShiny('summon');
+      const acquired = unitSystem.acquireCopy(state, unit.id, shinyFound, shinyFound ? 'summon' : null);
+      const isNew = acquired.isNewVariant;
+      const dupFragments = acquired.dupeAdded ? (RARITIES[unit.baseRarity]?.dupFragments || 10) : 0;
+      if (dupFragments) inventorySystem.addItem(state, getFragmentId(unit.id), dupFragments);
 
       bestRarityOrder = Math.max(bestRarityOrder, RARITIES[unit.baseRarity]?.order || 1);
-      results.push({ unit, isNew, dupFragments, shinyFound, isShiny: Boolean(ownedUnit.shiny) });
+      results.push({ unit, isNew, isNewUnit: acquired.isNewUnit, variantId: acquired.variantId, dupeLevel: acquired.dupeLevel, dupFragments, shinyFound, isShiny: shinyFound });
 
       state.summonHistory.unshift({
         unitId: unit.id,
         name: unit.name,
         rarity: unit.baseRarity,
         isNew,
+        dupeLevel: acquired.dupeLevel,
         shiny: shinyFound,
         banner: banner.name,
         at: Date.now()

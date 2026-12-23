@@ -125,7 +125,7 @@ export function renderHomePage(container, ctx) {
       </div>
       <div class="grid-cards">
         ${featuredIds.map(id => {
-          const u = unitSystem.getEffectiveUnit(state, id);
+          const u = unitSystem.getEffectiveUnit(state, unitSystem.getPreferredVariantId(state, id));
           const anime = ANIMES[u.anime];
           return `
             <div class="unit-card" data-rarity="${u.rarity}">

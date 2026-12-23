@@ -90,23 +90,15 @@ export const rewardSystem = {
         if (entry.unitDrop) {
           const u = UNITS[entry.unitDrop];
           if (u) {
-            if (!state.ownedUnits[u.id]) {
-              state.ownedUnits[u.id] = unitSystem.createOwnedRecord(u.id);
-              unlockedUnits.push(u);
-            } else {
-              const automaticGodForm = unitSystem.getAutomaticGodForm(u.id);
-              if (automaticGodForm && !state.ownedUnits[u.id].evoForm) {
-                state.ownedUnits[u.id].evoForm = automaticGodForm;
-              }
+            const shinyFound = unitSystem.rollShiny('raid');
+            const acquired = unitSystem.acquireCopy(state, u.id, shinyFound, shinyFound ? 'raid' : null);
+            if (acquired.isNewUnit) unlockedUnits.push(u);
+            if (shinyFound && acquired.isNewVariant) shinyUnits.push(u);
+            if (acquired.dupeAdded) {
+              const qty = 15;
               const fragId = `frag_${u.id}`;
-              inventorySystem.addItem(state, fragId, 15);
-              items.push({ id: fragId, name: `${u.name} Fragment`, qty: 15 });
-            }
-            const ownedUnit = state.ownedUnits[u.id];
-            if (!ownedUnit.shiny && unitSystem.rollShiny('raid')) {
-              ownedUnit.shiny = true;
-              ownedUnit.shinySource = 'raid';
-              shinyUnits.push(u);
+              inventorySystem.addItem(state, fragId, qty);
+              items.push({ id: fragId, name: `${u.name} Fragment`, qty });
             }
           }
         } else if (entry.itemId) {
@@ -139,25 +131,10 @@ export const rewardSystem = {
     if (state.raidTokens < tokenCost) return { ok: false, reason: `Need ${tokenCost} Raid Tokens.` };
 
     state.raidTokens -= tokenCost;
-    if (!state.ownedUnits[unit.id]) {
-      state.ownedUnits[unit.id] = unitSystem.createOwnedRecord(unit.id);
-      const shinyFound = unitSystem.rollShiny('raid');
-      if (shinyFound) {
-        state.ownedUnits[unit.id].shiny = true;
-        state.ownedUnits[unit.id].shinySource = 'raid';
-      }
-      return { ok: true, isNew: true, shinyFound, unit };
-    }
-    const automaticGodForm = unitSystem.getAutomaticGodForm(unit.id);
-    if (automaticGodForm && !state.ownedUnits[unit.id].evoForm) {
-      state.ownedUnits[unit.id].evoForm = automaticGodForm;
-    }
-    const shinyFound = !state.ownedUnits[unit.id].shiny && unitSystem.rollShiny('raid');
-    if (shinyFound) {
-      state.ownedUnits[unit.id].shiny = true;
-      state.ownedUnits[unit.id].shinySource = 'raid';
-    }
-    inventorySystem.addItem(state, `frag_${unit.id}`, 20);
-    return { ok: true, isNew: false, shinyFound, unit, fragments: 20 };
+    const shinyFound = unitSystem.rollShiny('raid');
+    const acquired = unitSystem.acquireCopy(state, unit.id, shinyFound, shinyFound ? 'raid' : null);
+    const fragments = acquired.dupeAdded ? 20 : 0;
+    if (fragments) inventorySystem.addItem(state, `frag_${unit.id}`, fragments);
+    return { ok: true, isNew: acquired.isNewVariant, isNewUnit: acquired.isNewUnit, variantId: acquired.variantId, dupeLevel: acquired.dupeLevel, shinyFound, unit, fragments };
   }
 };

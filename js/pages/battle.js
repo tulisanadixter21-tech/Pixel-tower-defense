@@ -34,12 +34,12 @@ export function renderBattlePage(container, ctx, params = {}) {
         <span class="badge" style="border-color:${mapTheme?.decor || '#38bdf8'}; color:${mapTheme?.decor || '#38bdf8'};">${mapTheme?.name || 'Battlefield'}</span>
         <span class="currency-pill">Last clear: <strong id="btl-wave-reward" style="color:var(--accent-gold);">—</strong></span>
         <span class="currency-pill">HP: <strong id="btl-hp" style="color:var(--accent-emerald);">${stage.baseHp}</strong></span>
-        <span class="currency-pill">Yen: <strong id="btl-cash" style="color:var(--accent-gold);">${stage.startingCash}</strong></span>
+        <span class="currency-pill"><img class="currency-inline-icon" src="assets/icons/coin.png" alt="" aria-hidden="true"> Yen: <strong id="btl-cash" style="color:var(--accent-gold);">${stage.startingCash}</strong></span>
       </div>
 
       <div class="flex-row">
         <button type="button" id="btl-next-wave" class="btn btn-primary btn-sm">Start Wave</button>
-        <button type="button" id="btl-speed" class="btn btn-secondary btn-sm">1x</button>
+        <button type="button" id="btl-speed" class="btn btn-secondary btn-sm">2x</button>
         <button type="button" id="btl-autowave" class="btn btn-secondary btn-sm">AutoWave: ON</button>
         <button type="button" id="btl-autoab" class="btn btn-secondary btn-sm">AutoSkill: ON</button>
         <button type="button" id="btl-pause" class="btn btn-secondary btn-sm">Pause</button>
@@ -72,7 +72,7 @@ export function renderBattlePage(container, ctx, params = {}) {
               <button type="button" class="deck-unit-btn ${idx === 0 ? 'is-selected' : ''}" data-unit="${u.id}" aria-pressed="${idx === 0}">
                 <canvas class="pixel-canvas js-deck-sprite" data-unit="${u.id}" width="48" height="48"></canvas>
                 <span class="deck-unit-info">
-                  <strong>${u.displayName}</strong>
+                  <strong>${u.displayName}${u.isShiny ? ' ✨ SHINY' : ''} · D${u.dupeLevel}</strong>
                   <span class="deck-unit-passive" title="${passiveSummary}">${passives.length} passive${passives.length === 1 ? '' : 's'} · ${passiveSummary}</span>
                 </span>
                 <span class="deck-unit-meta"><span class="deck-key-hint">${formatKeyCode(ctx.state.keybinds.slots[idx] || `Digit${idx + 1}`)}</span><span class="mono" style="color:var(--accent-gold);">${u.cost}¥</span><span class="muted js-deck-count" data-unit="${u.id}">0 / ${u.maxPlaced}</span></span>
@@ -158,6 +158,10 @@ export function renderBattlePage(container, ctx, params = {}) {
     }
   });
 
+  if (state.settings?.autoMaxSpeed) activeController.sim.speedMult = 5;
+  const speedBtn = container.querySelector('#btl-speed');
+  if (speedBtn) speedBtn.textContent = `${activeController.sim.speedMult}x`;
+
   // Deck button selection
   container.querySelectorAll('.deck-unit-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -181,10 +185,9 @@ export function renderBattlePage(container, ctx, params = {}) {
     updateBattleUI();
   });
 
-  const speedBtn = container.querySelector('#btl-speed');
   speedBtn?.addEventListener('click', () => {
     if (!activeController) return;
-    const speeds = [1, 2, 3];
+    const speeds = [1, 2, 3, 4, 5];
     const next = speeds[(speeds.indexOf(activeController.sim.speedMult) + 1) % speeds.length];
     activeController.sim.speedMult = next;
     speedBtn.textContent = `${next}x`;
@@ -340,11 +343,11 @@ function showBattleResultModal(status, stage, difficulty, ctx) {
     titleEl.textContent = `Victory! ${stage.stageCode}: ${stage.name}`;
     bodyEl.innerHTML = `
       <div class="stat-table">
-        <div class="stat-cell"><span>Coins Earned</span><strong style="color:var(--accent-gold);">+${reward.coins}</strong></div>
-        <div class="stat-cell"><span>Gems Earned</span><strong style="color:var(--accent-cyan);">+${reward.gems}${reward.isFirstClear ? ' (1st Clear!)' : ''}</strong></div>
+        <div class="stat-cell"><span><img class="currency-inline-icon" src="assets/icons/coin.png" alt="" aria-hidden="true"> Coins Earned</span><strong style="color:var(--accent-gold);">+${reward.coins}</strong></div>
+        <div class="stat-cell"><span><img class="currency-inline-icon" src="assets/icons/gem.png" alt="" aria-hidden="true"> Gems Earned</span><strong style="color:var(--accent-cyan);">+${reward.gems}${reward.isFirstClear ? ' (1st Clear!)' : ''}</strong></div>
         <div class="stat-cell"><span>Unit EXP</span><strong>+${reward.unitExp}</strong></div>
         <div class="stat-cell"><span>Player EXP</span><strong>+${reward.playerExp}${reward.leveledUp ? ' (LEVEL UP!)' : ''}</strong></div>
-        ${reward.raidTokens > 0 ? `<div class="stat-cell"><span>Raid Tokens</span><strong style="color:#fda4af;">+${reward.raidTokens}</strong></div>` : ''}
+        ${reward.raidTokens > 0 ? `<div class="stat-cell"><span><img class="currency-inline-icon" src="assets/icons/raid-token.png" alt="" aria-hidden="true"> Raid Tokens</span><strong style="color:#fda4af;">+${reward.raidTokens}</strong></div>` : ''}
       </div>
 
       ${reward.unlockedUnits.length > 0 ? `
@@ -356,8 +359,8 @@ function showBattleResultModal(status, stage, difficulty, ctx) {
 
       ${reward.shinyUnits?.length ? `
         <div class="panel" style="border-color:var(--rarity-god); box-shadow:0 0 16px rgba(254,240,138,0.24);">
-          <strong style="color:var(--rarity-god);">✨ SHINY COSMETIC UNLOCKED!</strong>
-          ${reward.shinyUnits.map(u => `<div>${u.name} has a shiny appearance now. Its stats are unchanged.</div>`).join('')}
+          <strong style="color:var(--rarity-god);">✨ SHINY COPIES UNLOCKED!</strong>
+          ${reward.shinyUnits.map(u => `<div>You now own a separate shiny ${u.name} copy. Its dupes progress independently.</div>`).join('')}
         </div>
       ` : ''}
 

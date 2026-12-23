@@ -103,6 +103,12 @@ export class BattleRenderer {
   }
 
   drawMap(ctx, sim, theme) {
+    const backdrop = ctx.createLinearGradient(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    backdrop.addColorStop(0, theme.groundAlt);
+    backdrop.addColorStop(1, theme.ground);
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
     for (let r = 0; r < GRID_ROWS; r++) {
       for (let c = 0; c < GRID_COLS; c++) {
         const x = c * TILE_SIZE;
@@ -110,28 +116,9 @@ export class BattleRenderer {
         const isRoad = sim.pathData.roadSet.has(`${c},${r}`);
 
         if (isRoad) {
-          ctx.fillStyle = theme.path;
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          ctx.strokeStyle = theme.pathEdge;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
-          // subtle pixel stone stipple
-          if ((c + r) % 2 === 0) {
-            ctx.fillStyle = 'rgba(255,255,255,0.05)';
-            ctx.fillRect(x + 10, y + 10, 4, 4);
-            ctx.fillRect(x + 26, y + 24, 4, 4);
-          }
+          this.drawRoadTile(ctx, sim, theme, c, r, x, y);
         } else {
-          ctx.fillStyle = (c + r) % 2 === 0 ? theme.ground : theme.groundAlt;
-          ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-          this.drawThemeMotif(ctx, theme, c, r, x, y);
-          // Anime pixel landmark accents on edges
-          if ((c === 0 || c === GRID_COLS - 1) && (r === 0 || r === GRID_ROWS - 1)) {
-            ctx.fillStyle = theme.decor;
-            ctx.fillRect(x + 14, y + 14, 12, 12);
-            ctx.fillStyle = '#0b0e18';
-            ctx.fillRect(x + 17, y + 17, 6, 6);
-          }
+          this.drawTerrainTile(ctx, theme, c, r, x, y);
         }
       }
     }
@@ -140,82 +127,242 @@ export class BattleRenderer {
     const start = sim.pathData.waypoints[0];
     const end = sim.pathData.waypoints[sim.pathData.waypoints.length - 1];
 
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
-    ctx.fillRect(start.x - 16, start.y - 16, 32, 32);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+    ctx.fillRect(start.x - 19, start.y - 19, 38, 38);
     ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(start.x - 16, start.y - 16, 32, 32);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(start.x - 19, start.y - 19, 38, 38);
+    this.drawGateMarker(ctx, start.x, start.y, '#fb7185', false);
 
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.fillRect(end.x - 16, end.y - 16, 32, 32);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.fillRect(end.x - 19, end.y - 19, 38, 38);
     ctx.strokeStyle = '#38bdf8';
-    ctx.strokeRect(end.x - 16, end.y - 16, 32, 32);
+    ctx.strokeRect(end.x - 19, end.y - 19, 38, 38);
+    this.drawGateMarker(ctx, end.x, end.y, '#67e8f9', true);
   }
 
-  drawThemeMotif(ctx, theme, col, row, x, y) {
-    const seed = (col * 17 + row * 11 + col * row * 3) % 19;
+  drawRoadTile(ctx, sim, theme, col, row, x, y) {
+    const seed = (col * 31 + row * 19 + col * row * 7) % 23;
+    const neighbors = [
+      sim.pathData.roadSet.has(`${col - 1},${row}`),
+      sim.pathData.roadSet.has(`${col + 1},${row}`),
+      sim.pathData.roadSet.has(`${col},${row - 1}`),
+      sim.pathData.roadSet.has(`${col},${row + 1}`)
+    ];
+    ctx.fillStyle = 'rgba(5, 8, 14, 0.3)';
+    ctx.fillRect(x, y + TILE_SIZE - 5, TILE_SIZE, 5);
+    ctx.fillStyle = theme.pathEdge;
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.fillStyle = theme.path;
+    ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 5);
+
+    // Broken joints make the route read as paving, earth or city roadway by realm.
+    ctx.globalAlpha = 0.26;
+    ctx.strokeStyle = theme.pathEdge;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (!neighbors[0] || !neighbors[1]) {
+      ctx.moveTo(x + 5, y + 6 + (seed % 7));
+      ctx.lineTo(x + 35, y + 6 + (seed % 7));
+    }
+    if (!neighbors[2] || !neighbors[3]) {
+      ctx.moveTo(x + 8 + (seed % 11), y + 5);
+      ctx.lineTo(x + 8 + (seed % 11), y + 35);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    if (theme.motif === 'city') {
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.6)';
+      if ((col + row) % 3 === 0) {
+        for (let stripe = 0; stripe < 4; stripe++) ctx.fillRect(x + 5 + stripe * 8, y + 5, 4, 3);
+      }
+    } else if (theme.motif === 'ocean' && seed % 4 === 0) {
+      ctx.fillStyle = 'rgba(255, 231, 168, 0.45)';
+      ctx.fillRect(x + 8 + seed % 15, y + 12 + (seed % 9), 7, 2);
+    } else if (seed % 3 === 0) {
+      ctx.fillStyle = 'rgba(255, 239, 200, 0.14)';
+      ctx.fillRect(x + 7 + seed % 15, y + 9 + (seed % 12), 3, 3);
+    }
+  }
+
+  drawTerrainTile(ctx, theme, col, row, x, y) {
+    const seed = (col * 37 + row * 53 + col * row * 11) % 101;
+    ctx.fillStyle = seed % 3 === 0 ? theme.groundAlt : theme.ground;
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+    // Soft color patches break up the checkerboard without hiding buildable tiles.
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = theme.decor;
+    if (seed % 5 === 0) ctx.fillRect(x + 4 + seed % 13, y + 5 + seed % 17, 15, 10);
+    ctx.globalAlpha = 1;
+
     ctx.save();
-    ctx.globalAlpha = 0.17;
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(3, 8, 14, 0.16)';
+    ctx.fillRect(1, 38, 38, 2);
+    this.drawThemeMotif(ctx, theme, col, row, 0, 0, seed);
+    ctx.restore();
+  }
+
+  drawThemeMotif(ctx, theme, col, row, x, y, seed) {
+    ctx.save();
+    ctx.globalAlpha = 0.84;
     ctx.strokeStyle = theme.decor;
     ctx.fillStyle = theme.decor;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
 
-    if (theme.motif === 'spirit' && seed % 4 === 0) {
-      const px = x + 10 + (seed % 4) * 5;
-      const py = y + 12 + ((seed * 3) % 4) * 4;
-      ctx.beginPath();
-      ctx.moveTo(px, py - 4);
-      ctx.lineTo(px + 4, py);
-      ctx.lineTo(px, py + 4);
-      ctx.lineTo(px - 4, py);
-      ctx.closePath();
-      ctx.fill();
-    } else if (theme.motif === 'chakra' && seed % 7 === 0) {
-      const cx = x + 20;
-      const cy = y + 20;
-      ctx.beginPath();
-      ctx.moveTo(cx - 9, cy - 7);
-      ctx.lineTo(cx + 8, cy + 8);
-      ctx.moveTo(cx + 8, cy - 8);
-      ctx.lineTo(cx - 8, cy + 8);
-      ctx.moveTo(cx, cy - 11);
-      ctx.lineTo(cx, cy + 11);
-      ctx.stroke();
-    } else if (theme.motif === 'cursed' && seed % 6 === 0) {
-      ctx.beginPath();
-      ctx.moveTo(x + 9, y + 7);
-      ctx.lineTo(x + 14, y + 15);
-      ctx.lineTo(x + 10, y + 21);
-      ctx.lineTo(x + 17, y + 26);
-      ctx.lineTo(x + 14, y + 33);
-      ctx.moveTo(x + 29, y + 5);
-      ctx.lineTo(x + 25, y + 13);
-      ctx.lineTo(x + 31, y + 18);
-      ctx.stroke();
-    } else if (theme.motif === 'ocean' && seed % 3 === 0) {
-      for (let line = 0; line < 2; line++) {
+    if (theme.motif === 'spirit') {
+      if (seed % 8 === 0) {
+        this.drawPine(ctx, 7 + seed % 16, 19 + seed % 12, '#234b49', '#35716b');
+      } else if (seed % 11 === 0) {
+        ctx.fillStyle = '#8eacc1';
+        ctx.fillRect(7, 8, 26, 24);
+        ctx.fillStyle = '#394d62';
+        ctx.fillRect(10, 11, 20, 18);
+        ctx.fillStyle = '#d3c8ad';
+        ctx.fillRect(13, 14, 14, 3);
+        ctx.fillRect(16, 20, 9, 9);
+        ctx.fillStyle = '#9fd7e8';
+        ctx.fillRect(18, 23, 5, 6);
+      } else if (seed % 4 === 0) {
+        this.drawStone(ctx, seed);
+      }
+    } else if (theme.motif === 'chakra') {
+      if (seed % 6 === 0) this.drawPine(ctx, 7 + seed % 19, 18 + seed % 10, '#244837', '#477b4e');
+      else if (seed % 5 === 0) this.drawStone(ctx, seed);
+      else if (seed % 3 === 0) {
+        ctx.fillStyle = '#95a45b';
+        ctx.fillRect(7 + seed % 9, 27, 3, 8);
+        ctx.fillRect(17 + seed % 7, 31, 2, 5);
+        ctx.fillRect(27, 24 + seed % 6, 3, 11);
+      }
+    } else if (theme.motif === 'cursed') {
+      if (seed % 7 === 0) {
+        ctx.fillStyle = '#292d42';
+        ctx.fillRect(5, 6, 30, 29);
+        ctx.fillStyle = '#485168';
+        ctx.fillRect(8, 8, 24, 23);
+        ctx.fillStyle = seed % 2 ? '#ff6eae' : '#79efff';
+        for (let window = 0; window < 3; window++) ctx.fillRect(10 + window * 8, 11, 4, 3);
+        ctx.fillRect(9, 17, 5, 4);
+        ctx.fillRect(26, 22, 5, 4);
+      } else if (seed % 4 === 0) {
+        ctx.fillStyle = '#657084';
+        ctx.fillRect(6, 28, 28, 4);
+        ctx.fillStyle = '#dbe6ed';
+        ctx.fillRect(9, 29, 5, 2);
+        ctx.fillRect(20, 29, 5, 2);
+      } else if (seed % 3 === 0) {
+        ctx.strokeStyle = '#a855f7';
         ctx.beginPath();
-        const yy = y + 14 + line * 9;
-        ctx.moveTo(x + 5, yy);
-        ctx.quadraticCurveTo(x + 12, yy - 4, x + 20, yy);
-        ctx.quadraticCurveTo(x + 28, yy + 4, x + 35, yy);
+        ctx.moveTo(6, 31); ctx.lineTo(15, 23); ctx.lineTo(20, 28); ctx.lineTo(31, 17);
         ctx.stroke();
       }
-    } else if (theme.motif === 'wisteria' && seed % 5 === 0) {
-      const cx = x + 20;
-      const cy = y + 20;
-      for (let petal = 0; petal < 5; petal++) {
-        const angle = (Math.PI * 2 * petal) / 5;
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(angle) * 5, cy + Math.sin(angle) * 5, 3, 0, Math.PI * 2);
-        ctx.fill();
+    } else if (theme.motif === 'ocean') {
+      if (seed % 7 === 0) {
+        ctx.fillStyle = '#795536';
+        ctx.fillRect(5, 7, 30, 26);
+        ctx.fillStyle = '#bd8850';
+        ctx.fillRect(8, 9, 24, 20);
+        ctx.fillStyle = '#563d33';
+        for (let plank = 0; plank < 4; plank++) ctx.fillRect(8, 12 + plank * 5, 24, 1);
+        ctx.fillRect(11, 9, 2, 20);
+        ctx.fillRect(27, 9, 2, 20);
+      } else if (seed % 5 === 0) {
+        ctx.fillStyle = '#69594a';
+        ctx.fillRect(8, 25, 21, 10);
+        ctx.fillStyle = '#a99577';
+        ctx.fillRect(10, 23, 19, 10);
+        ctx.fillStyle = '#526f62';
+        ctx.fillRect(21, 24, 8, 9);
+      } else if (seed % 3 === 0) {
+        ctx.fillStyle = '#d6c38f';
+        ctx.fillRect(4 + seed % 16, 8 + seed % 17, 14, 3);
+        ctx.fillRect(10 + seed % 11, 15 + seed % 13, 8, 2);
       }
-      ctx.beginPath();
-      ctx.arc(cx, cy, 2, 0, Math.PI * 2);
-      ctx.fillStyle = '#fef08a';
-      ctx.fill();
+    } else if (theme.motif === 'wisteria') {
+      if (seed % 6 === 0) this.drawPine(ctx, 7 + seed % 18, 18 + seed % 13, '#293f3e', '#536854');
+      if (seed % 5 === 0) {
+        ctx.fillStyle = '#583d65';
+        ctx.fillRect(9, 22, 22, 12);
+        ctx.fillStyle = '#9868a3';
+        for (let bloom = 0; bloom < 4; bloom++) ctx.fillRect(11 + bloom * 5, 25 + (bloom % 2) * 3, 3, 3);
+      }
     }
 
+    if (seed % 13 === 0 && theme.motif !== 'city') {
+      ctx.fillStyle = '#f8dfa2';
+      ctx.fillRect(29, 7, 3, 11);
+      ctx.fillStyle = theme.decor;
+      ctx.fillRect(26, 10, 9, 7);
+      ctx.fillStyle = '#151820';
+      ctx.fillRect(28, 12, 5, 3);
+    }
+
+    ctx.restore();
+  }
+
+  drawPine(ctx, cx, cy, dark, light) {
+    ctx.fillStyle = 'rgba(5, 12, 14, 0.28)';
+    ctx.fillRect(cx - 12, cy + 12, 25, 5);
+    ctx.fillStyle = '#594634';
+    ctx.fillRect(cx - 2, cy + 4, 5, 12);
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 15);
+    ctx.lineTo(cx - 15, cy + 7);
+    ctx.lineTo(cx + 15, cy + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx - 9, cy + 5);
+    ctx.lineTo(cx + 9, cy + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(190, 235, 194, 0.28)';
+    ctx.fillRect(cx - 1, cy - 5, 3, 3);
+  }
+
+  drawStone(ctx, seed) {
+    ctx.fillStyle = 'rgba(3, 8, 14, 0.25)';
+    ctx.fillRect(8, 26, 23, 8);
+    ctx.fillStyle = '#59616d';
+    ctx.fillRect(7, 19 + seed % 4, 24, 12);
+    ctx.fillStyle = '#858b8f';
+    ctx.fillRect(10, 16 + seed % 4, 18, 12);
+    ctx.fillStyle = '#aeb4ad';
+    ctx.fillRect(14, 18 + seed % 4, 6, 3);
+    ctx.fillStyle = '#424a53';
+    ctx.fillRect(19, 25, 8, 3);
+  }
+
+  drawGateMarker(ctx, cx, cy, color, portal) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = portal ? 16 : 9;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (portal) {
+      ctx.ellipse(0, -1, 9, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+      ctx.fill();
+      ctx.fillStyle = '#cffafe';
+      ctx.fillRect(-2, -11, 4, 20);
+    } else {
+      ctx.moveTo(-11, -9); ctx.lineTo(11, -9);
+      ctx.moveTo(-8, -9); ctx.lineTo(-8, 10);
+      ctx.moveTo(8, -9); ctx.lineTo(8, 10);
+      ctx.moveTo(-12, -13); ctx.lineTo(12, -13);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fillRect(-12, -15, 24, 3);
+    }
     ctx.restore();
   }
 

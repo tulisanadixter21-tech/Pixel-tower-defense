@@ -6,9 +6,11 @@ import { audio } from '../core/audio.js';
 
 export const evolutionSystem = {
   getAvailableEvolutions(state, unitId) {
-    const owned = state.ownedUnits[unitId];
-    const currentForm = owned ? owned.evoForm : null;
-    const paths = EVOLUTIONS[unitId] || [];
+    const baseUnitId = unitSystem.getBaseUnitId(unitId);
+    const { shiny } = unitSystem.getVariant(unitId);
+    const owned = state.ownedUnits[baseUnitId];
+    const currentForm = owned ? (shiny && owned.shinyEvoForm !== undefined ? owned.shinyEvoForm : owned.evoForm) : null;
+    const paths = EVOLUTIONS[baseUnitId] || [];
     return paths.filter(e => e.fromForm === currentForm);
   },
 
@@ -17,8 +19,10 @@ export const evolutionSystem = {
   },
 
   checkRequirements(state, unitId, targetFormId) {
-    const owned = state.ownedUnits[unitId];
-    const paths = EVOLUTIONS[unitId] || [];
+    const baseUnitId = unitSystem.getBaseUnitId(unitId);
+    const { shiny } = unitSystem.getVariant(unitId);
+    const owned = state.ownedUnits[baseUnitId];
+    const paths = EVOLUTIONS[baseUnitId] || [];
     const evo = paths.find(e => e.formId === targetFormId);
     if (!evo) return { canEvolve: false, reason: 'Invalid evolution form.', checks: [] };
 
@@ -29,7 +33,7 @@ export const evolutionSystem = {
     });
 
     if (evo.fragments > 0) {
-      const fragId = getFragmentId(unitId);
+      const fragId = getFragmentId(baseUnitId);
       const have = inventorySystem.getQty(state, fragId);
       const meta = inventorySystem.getItemMeta(fragId);
       checks.push({ id: fragId, name: meta.name, need: evo.fragments, have, met: have >= evo.fragments, meta });
@@ -37,7 +41,9 @@ export const evolutionSystem = {
 
     const enoughCoins = state.coins >= evo.cost;
     const matsMet = checks.every(c => c.met);
-    const formMatches = Boolean(owned) && owned.evoForm === evo.fromForm;
+    const currentForm = owned ? (shiny && owned.shinyEvoForm !== undefined ? owned.shinyEvoForm : owned.evoForm) : null;
+    const ownsVariant = unitSystem.hasVariant(state, unitId);
+    const formMatches = ownsVariant && currentForm === evo.fromForm;
 
     return {
       evo,
@@ -45,7 +51,7 @@ export const evolutionSystem = {
       enoughCoins,
       matsMet,
       formMatches,
-      canEvolve: Boolean(owned) && formMatches && matsMet && enoughCoins
+      canEvolve: ownsVariant && formMatches && matsMet && enoughCoins
     };
   },
 
@@ -57,7 +63,10 @@ export const evolutionSystem = {
     const { evo, checks } = status;
     state.coins -= evo.cost;
     checks.forEach(c => inventorySystem.consumeItem(state, c.id, c.need));
-    state.ownedUnits[unitId].evoForm = evo.formId;
+    const baseUnitId = unitSystem.getBaseUnitId(unitId);
+    const { shiny } = unitSystem.getVariant(unitId);
+    if (shiny) state.ownedUnits[baseUnitId].shinyEvoForm = evo.formId;
+    else state.ownedUnits[baseUnitId].evoForm = evo.formId;
     audio.evolve();
     return { ok: true, unit: unitSystem.getEffectiveUnit(state, unitId), evo };
   }

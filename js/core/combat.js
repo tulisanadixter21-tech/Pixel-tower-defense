@@ -25,7 +25,7 @@ export class BattleSimulation {
     this.autoAbility = true;
     this.betweenWaveTimer = 2.0;
 
-    this.speedMult = 1;
+    this.speedMult = 2;
     this.paused = false;
     this.status = 'playing'; // 'playing' | 'victory' | 'defeat'
     this.elapsed = 0;
@@ -60,7 +60,7 @@ export class BattleSimulation {
       x: col * TILE_SIZE + TILE_SIZE / 2,
       y: row * TILE_SIZE + TILE_SIZE / 2,
       tier: 1,
-      investedCash: unit.cost,
+      investedCash: unit.unitValue || unit.cost,
       damage: unit.damage,
       attackSpeed: unit.attackSpeed,
       range: unit.range,
@@ -126,7 +126,8 @@ export class BattleSimulation {
     if (this.status !== 'playing') return false;
     if (this.waveIndex + 1 >= this.waves.length) return false;
 
-    if (earlyCall && this.waveActive) {
+    const isEarlyCall = earlyCall && this.waveActive;
+    if (isEarlyCall) {
       this.cash += 45 + (this.waveIndex + 1) * 10;
     }
 
@@ -135,15 +136,24 @@ export class BattleSimulation {
     this.waveActive = true;
     this.spawnTimer = 0.25;
 
-    for (const grp of wave.groups) {
+    const waveSpawnQueue = [];
+    const waveGroups = wave.waveNum === this.stage.waves && this.stage.bossId
+      ? [...wave.groups].sort((a, b) => Number(b.enemyId === this.stage.bossId) - Number(a.enemyId === this.stage.bossId))
+      : wave.groups;
+    for (const grp of waveGroups) {
       for (let i = 0; i < grp.count; i++) {
-        this.spawnQueue.push({
+        waveSpawnQueue.push({
           enemyId: grp.enemyId,
           waveNum: wave.waveNum,
           delay: i === 0 ? 0.4 : grp.interval
         });
       }
     }
+
+    // An early call should start sending the next wave before the current
+    // wave's not-yet-spawned queue finishes. Existing enemies remain active.
+    if (isEarlyCall) this.spawnQueue = waveSpawnQueue.concat(this.spawnQueue);
+    else this.spawnQueue.push(...waveSpawnQueue);
 
     // Wave-start Economy unit income
     let waveIncome = 0;
@@ -234,7 +244,7 @@ export class BattleSimulation {
     const ttl = isAbility ? 0.42 : 0.24;
     this.effects.push({
       kind: 'signature',
-      unitId: tower.unit.id,
+      unitId: tower.unit.baseUnitId || tower.unit.id,
       x: tower.x,
       y: tower.y,
       targetX: target.x,
@@ -415,6 +425,10 @@ export class BattleSimulation {
       enemy.y = wp[Math.min(wp.length - 1, startProgress)].y;
     }
     this.enemies.push(enemy);
+    if (stats.isBoss) {
+      this.bossBanner = `${stats.name} has entered the battlefield!`;
+      this.effects.push({ kind: 'ring', x: enemy.x, y: enemy.y, radius: 54, color: stats.aura || stats.color, ttl: 0.7, maxTtl: 0.7 });
+    }
   }
 
   updateEnemy(e, dt) {
@@ -645,13 +659,19 @@ export class BattleSimulation {
       if (!effect.every || tower.attackCount % effect.every !== 0 || ['supportPulse', 'rangeAura'].includes(effect.type)) continue;
       const power = Math.round(baseDmg * effect.mult);
       if (effect.type === 'extraStrike') {
-        for (let i = 0; i < effect.count; i++) this.dealDamage(tower, primary, power, isTrue, true);
+        for (let i = 0; i < effect.count; i++) {
+          this.dealDamage(tower, primary, power, isTrue, true);
+          this.applyPassiveStatus(tower, primary, effect, power);
+        }
         this.effects.push({ kind: 'beam', x1: tower.x, y1: tower.y, x2: primary.x, y2: primary.y, width: 4 + effect.count, color, ttl: 0.24, maxTtl: 0.24 });
       } else if (effect.type === 'chainPulse') {
         const targets = this.enemies.filter(enemy => enemy !== primary && Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= effect.radius)
           .sort((a, b) => Math.hypot(a.x - primary.x, a.y - primary.y) - Math.hypot(b.x - primary.x, b.y - primary.y))
-          .slice(0, effect.count + effect.rarityOrder);
-        for (const enemy of targets) this.dealDamage(tower, enemy, power, isTrue, true);
+          .slice(0, effect.count + (effect.isMaxDupe ? 0 : effect.rarityOrder));
+        for (const enemy of targets) {
+          this.dealDamage(tower, enemy, power, isTrue, true);
+          this.applyPassiveStatus(tower, enemy, effect, power);
+        }
         if (targets.length) this.effects.push({ kind: 'chain', points: [{ x: primary.x, y: primary.y }, ...targets.map(enemy => ({ x: enemy.x, y: enemy.y }))], color, ttl: 0.28, maxTtl: 0.28 });
       } else if (['areaBurst', 'controlBurst', 'dotBurst', 'economyBurst'].includes(effect.type)) {
         let targets = this.enemies.filter(enemy => Math.hypot(enemy.x - primary.x, enemy.y - primary.y) <= effect.radius);
@@ -664,6 +684,7 @@ export class BattleSimulation {
             ? Math.round((enemy.burnDps * enemy.burnTimer + enemy.bleedDps * enemy.bleedTimer + enemy.poisonDps * enemy.poisonTimer) * 0.7)
             : 0;
           this.dealDamage(tower, enemy, power + storedDotPower, isTrue, true);
+          this.applyPassiveStatus(tower, enemy, effect, power);
           if (effect.type === 'controlBurst') {
             enemy.slowTimer = Math.max(enemy.slowTimer, 0.8 + effect.rarityOrder * 0.2);
             enemy.slowAmount = Math.max(enemy.slowAmount, Math.min(0.65, 0.2 + effect.rarityOrder * 0.055));
@@ -672,6 +693,24 @@ export class BattleSimulation {
         if (effect.type === 'economyBurst') this.cash += effect.coins;
         this.effects.push({ kind: 'ring', x: primary.x, y: primary.y, radius: effect.radius, color, ttl: 0.35, maxTtl: 0.35 });
       }
+    }
+  }
+
+  applyPassiveStatus(tower, enemy, effect, power) {
+    if (effect.status === 'burn') {
+      enemy.burnTimer = Math.max(enemy.burnTimer, 3);
+      enemy.burnDps = Math.max(enemy.burnDps, Math.round(power * 0.22));
+    } else if (effect.status === 'bleed') {
+      enemy.bleedTimer = Math.max(enemy.bleedTimer, 2.8);
+      enemy.bleedDps = Math.max(enemy.bleedDps, Math.round(power * 0.2));
+    } else if (effect.status === 'poison') {
+      enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.2);
+      enemy.poisonDps = Math.max(enemy.poisonDps, Math.round(power * 0.2));
+    } else if (effect.status === 'armorBreak') {
+      enemy.armorBreakTimer = Math.max(enemy.armorBreakTimer, 2.8);
+    } else if (effect.status === 'slow') {
+      enemy.slowTimer = Math.max(enemy.slowTimer, 1.2);
+      enemy.slowAmount = Math.max(enemy.slowAmount, 0.25);
     }
   }
 

@@ -31,6 +31,7 @@ export function createDefaultSave() {
     ],
     activeLoadoutIndex: 0,
     keybinds: { slots: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'], cancelPlacement: 'Escape' },
+    settings: { autoMaxSpeed: false },
     completedStages: {}, // stageId -> { clears: number, bestDifficulty: string }
     pity: {
       legendary: 0,
@@ -55,22 +56,44 @@ export const saveManager = {
       const base = createDefaultSave();
       const ownedUnits = parsed.ownedUnits || base.ownedUnits;
       let migratedGodForm = false;
-      let migratedShinyToggle = false;
+      let migratedUnitVariants = false;
       for (const [unitId, owned] of Object.entries(ownedUnits)) {
         const automaticGodForm = unitSystem.getAutomaticGodForm(unitId);
         if (automaticGodForm && !owned.evoForm) {
           owned.evoForm = automaticGodForm;
           migratedGodForm = true;
         }
-        if (owned.shiny && !owned.shinySource) {
-          owned.shiny = false;
-          migratedShinyToggle = true;
+        if (owned.normalOwned === undefined) {
+          owned.normalOwned = true;
+          migratedUnitVariants = true;
         }
+        // Older saves stored shiny ownership as `shiny`. Keep those copies
+        // when upgrading saves that already have normalOwned but predate
+        // shinyOwned, and recover their old appearance source when available.
+        if (owned.shinyOwned === undefined) {
+          owned.shinyOwned = Boolean(owned.shiny);
+          migratedUnitVariants = true;
+        } else if (owned.shiny && !owned.shinyOwned) {
+          // A previous partial migration could have written false before the
+          // shiny flag was converted. The legacy flag is the original source
+          // of truth for that save format, so restore the owned copy.
+          owned.shinyOwned = true;
+          migratedUnitVariants = true;
+        }
+        owned.shinyOwned = Boolean(owned.shinyOwned);
+        if (owned.shinyOwned && !owned.shinySource) owned.shinySource = 'legacy';
+        if (owned.shinyOwned && owned.shinyEvoForm === undefined) {
+          owned.shinyEvoForm = owned.evoForm || null;
+          migratedUnitVariants = true;
+        }
+        owned.dupes = Math.min(5, Math.max(0, Number(owned.dupes) || 0));
+        owned.shinyDupes = Math.min(5, Math.max(0, Number(owned.shinyDupes) || 0));
       }
 
       const save = {
         ...base,
         ...parsed,
+        settings: { ...base.settings, ...(parsed.settings || {}) },
         ownedUnits,
         inventory: parsed.inventory || base.inventory,
         loadouts: Array.isArray(parsed.loadouts) && parsed.loadouts.length ? parsed.loadouts : base.loadouts,
@@ -85,7 +108,7 @@ export const saveManager = {
         summonHistory: Array.isArray(parsed.summonHistory) ? parsed.summonHistory : [],
         dailyReward: { ...base.dailyReward, ...(parsed.dailyReward || {}) }
       };
-      if (migratedGodForm || migratedShinyToggle) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      if (migratedGodForm || migratedUnitVariants) localStorage.setItem(SAVE_KEY, JSON.stringify(save));
       return save;
     } catch {
       return createDefaultSave();

@@ -18,8 +18,8 @@ export function renderLoadoutPage(container, ctx) {
   const activeLoadout = unitSystem.getActiveLoadout(state);
 
   const ownedUnits = UNIT_LIST
-    .filter(u => state.ownedUnits[u.id])
-    .map(u => unitSystem.getEffectiveUnit(state, u.id))
+    .flatMap(u => unitSystem.getOwnedVariants(state, u.id))
+    .map(variantId => unitSystem.getEffectiveUnit(state, variantId))
     .filter(u => {
       if (filters.rarity !== 'all' && u.rarity !== filters.rarity) return false;
       if (filters.anime !== 'all' && u.anime !== filters.anime) return false;
@@ -40,7 +40,7 @@ export function renderLoadoutPage(container, ctx) {
     <div class="page-header">
       <div>
         <h1 id="loadout-heading" tabindex="-1">Squad Loadout &amp; Barracks</h1>
-        <p class="page-subtitle">Build up to 3 saved 6-unit teams, inspect combat stats, and toggle shiny palettes from unit Info.</p>
+        <p class="page-subtitle">Build up to 3 saved 6-unit teams. Normal and shiny copies can be equipped independently and build dupes separately.</p>
       </div>
       <div class="flex-row">
         <span class="currency-pill">Unit EXP Pool: <strong>${state.unitExp}</strong></span>
@@ -130,7 +130,7 @@ export function renderLoadoutPage(container, ctx) {
             return `
               <article class="unit-card ${isEquipped ? 'is-equipped' : ''}" data-rarity="${u.rarity}">
                 <div class="unit-sprite-box">
-                  <canvas class="pixel-canvas js-unit-sprite" data-unit="${u.id}" width="52" height="52"></canvas>
+                  <canvas class="pixel-canvas js-unit-sprite" data-unit="${u.id}" width="${u.appearance.shiny ? 64 : 52}" height="${u.appearance.shiny ? 64 : 52}"></canvas>
                 </div>
                 <div class="unit-card-name" title="${u.displayName}">${u.displayName}</div>
                 <div class="unit-card-meta">
@@ -138,7 +138,7 @@ export function renderLoadoutPage(container, ctx) {
                   ${u.appearance.shiny ? '<span class="badge rarity-God">SHINY</span>' : ''}
                   <span>LV ${u.level} &bull; ${u.role}</span>
                 </div>
-                <div class="muted" style="font-size:0.74rem;">${u.evoFormId ? 'Evolved Form' : 'Base Form'} &bull; DPS ${u.dps}</div>
+                <div class="muted" style="font-size:0.74rem;">${u.evoFormId ? 'Evolved Form' : 'Base Form'} &bull; DPS ${u.dps} &bull; Dupe ${u.dupeLevel}/5</div>
                 <div class="flex-row" style="margin-top:0.25rem;">
                   <button type="button" class="btn btn-primary btn-sm js-equip-unit" data-unit="${u.id}" style="flex:1;">
                     ${selectedSlotTarget !== null ? `Put Slot ${selectedSlotTarget + 1}` : isEquipped ? 'Equipped' : 'Equip'}
@@ -228,7 +228,7 @@ export function renderLoadoutPage(container, ctx) {
 
 export function openUnitInspector(unitId, ctx, onRefresh = null) {
   const { state, save, toast, navigate } = ctx;
-  const u = unitSystem.getEffectiveUnit(state, unitId);
+    const u = unitSystem.getEffectiveUnit(state, unitId);
   const anime = ANIMES[u.anime];
   const lvCost = unitSystem.getLevelUpCost(u.level);
 
@@ -257,6 +257,7 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
       <div class="stat-cell"><span>Attack Interval</span><strong>${u.attackSpeed}s (${u.dps} DPS)</strong></div>
       <div class="stat-cell"><span>Range</span><strong>${u.range} px</strong></div>
       <div class="stat-cell"><span>Deploy Cost</span><strong>${u.cost} Yen (Max ${u.maxPlaced})</strong></div>
+      <div class="stat-cell"><span>Dupe / Unit Value</span><strong>${u.dupeLevel}/5 &bull; ${u.unitValue} Yen</strong></div>
       <div class="stat-cell"><span>Attack Pattern</span><strong>${({ fullAoe: 'Full AoE', cone: 'Cone', line: 'Line', single: 'Single Target', splash: 'Target Splash', chain: 'Chain' })[u.attackType] || u.attackType}</strong></div>
       <div class="stat-cell"><span>Crit / Income</span><strong>${Math.round(u.critChance * 100)}% / +${u.incomePerWave}</strong></div>
     </div>
@@ -271,10 +272,18 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
       ` : ''}
     </div>
 
+    <div class="panel" style="padding:0.75rem; border-color:${u.dupeLevel >= u.maxDupeLevel ? 'var(--rarity-god)' : 'var(--border-subtle)'};">
+      <strong style="color:var(--accent-gold);">Duplicate Awakening: ${u.dupeLevel} / ${u.maxDupeLevel}</strong>
+      <p class="muted" style="font-size:0.84rem; margin-top:0.25rem;">Each matching copy adds 10% damage and 5% unit resale value. Normal and shiny copies have separate dupe levels.</p>
+      ${u.dupeLevel >= u.maxDupeLevel
+        ? `<p style="font-size:0.84rem; margin-top:0.3rem;"><strong style="color:var(--accent-cyan);">Max passive unlocked: ${u.passives.at(-1)?.name || 'Awakened Technique'}</strong></p>`
+        : `<p class="muted" style="font-size:0.8rem; margin-top:0.3rem;">${u.maxDupeLevel - u.dupeLevel} more matching ${u.maxDupeLevel - u.dupeLevel === 1 ? 'copy' : 'copies'} to unlock ${u.passives.length ? 'the signature max-dupe passive' : 'a signature anime passive'}.</p>`}
+    </div>
+
     <div class="flex-between">
       <button type="button" id="btn-set-partner" class="btn btn-secondary btn-sm">Set Home Avatar</button>
       <div class="flex-row">
-        ${u.appearance.shiny ? '<span class="badge rarity-God">✨ SHINY COSMETIC</span>' : ''}
+        ${u.appearance.shiny ? '<span class="badge rarity-God">✨ SHINY COPY</span>' : ''}
         <button type="button" id="btn-lv-up" class="btn btn-primary" ${u.level >= 50 ? 'disabled' : ''}>
           Level Up (${lvCost.unitExp} EXP + ${lvCost.coins}c)
         </button>
@@ -305,7 +314,7 @@ export function openUnitInspector(unitId, ctx, onRefresh = null) {
 
   body.querySelector('#btn-to-evo')?.addEventListener('click', () => {
     dialog.close();
-    navigate('evolution', { unitId });
+    navigate('evolution', { unitId: u.variantId });
   });
 
   if (!dialog.open) dialog.showModal();

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="13" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#fff1a6"/><stop offset=".42" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+    <linearGradient id="face" x1="20" y1="13" x2="45" y2="50" gradientUnits="userSpaceOnUse"><stop stop-color="#fef3c7"/><stop offset=".36" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+  </defs>
+  <path d="M12 18c0-5 9-9 20-9s20 4 20 9v28c0 5-9 9-20 9s-20-4-20-9V18Z" fill="#92400e" stroke="#ffdc72" stroke-width="2"/>
+  <path d="M8 15c0-5 9-9 20-9s20 4 20 9v28c0 5-9 9-20 9S8 48 8 43V15Z" fill="url(#edge)" stroke="#fff0a0" stroke-width="2"/>
+  <ellipse cx="28" cy="15" rx="20" ry="9" fill="url(#face)" stroke="#fff4bd" stroke-width="2"/>
+  <ellipse cx="28" cy="15" rx="14" ry="5.5" stroke="#b45309" stroke-width="1.5" opacity=".75"/>
+  <path d="M28 25v17m6-13c-1.4-2-3.3-3-6-3-3.2 0-5.5 1.7-5.5 4 0 2.3 2.2 3.3 5.5 4 3.2.7 5.5 1.7 5.5 4s-2.3 4-5.5 4c-2.6 0-4.7-1.1-6-3" stroke="#854d0e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M47 21v24" stroke="#fff1a6" stroke-width="2" opacity=".65"/>
+</svg>
